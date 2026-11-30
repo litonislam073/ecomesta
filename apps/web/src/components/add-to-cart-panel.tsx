@@ -1,4 +1,5 @@
 'use client';
+import { useStorefrontI18n } from '@/lib/storefront-i18n-context';
 
 import { useMemo, useState } from 'react';
 import type { PublicProductDetail } from '@ecomesta/types';
@@ -9,6 +10,7 @@ import { useOrderNow } from '@/lib/use-order-now';
 import { ViewCartLink } from '@/components/view-cart-link';
 
 export function AddToCartPanel({ product }: { product: PublicProductDetail }) {
+  const { t } = useStorefrontI18n();
   const { addItem, lines } = useCart();
   const orderNow = useOrderNow();
   const [variantId, setVariantId] = useState(
@@ -134,9 +136,7 @@ export function AddToCartPanel({ product }: { product: PublicProductDetail }) {
         {inCart ? (
           <ViewCartLink />
         ) : (
-          <Button variant="secondary" onClick={onAdd} disabled={!canBuy}>
-            Add to cart
-          </Button>
+          <Button variant="secondary" onClick={onAdd} disabled={!canBuy}>{t.addToCart}</Button>
         )}
       </div>
     </div>

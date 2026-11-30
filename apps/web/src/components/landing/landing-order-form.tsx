@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { LpIcon } from './landing-bits';
 import { linePrice, money, useLanding } from './landing-context';
+import { useStorefrontI18n } from '@/lib/storefront-i18n-context';
 import { useLandingCheckout, type LandingFieldErrors } from './use-landing-checkout';
 
 /** Class names a template gives the shared order form, so it matches the template's look. */
@@ -75,6 +76,7 @@ export function LandingOrderForm({
   showSavings?: boolean;
 }) {
   const { lines, productById, currency, demo, store } = useLanding();
+  const { t } = useStorefrontI18n();
   const checkout = useLandingCheckout();
   const id = useId();
   const [name, setName] = useState('');
@@ -114,15 +116,15 @@ export function LandingOrderForm({
         <span className={skin.success.icon}>
           <LpIcon name="check" className="h-9 w-9" />
         </span>
-        <h3 className={skin.success.title}>ধন্যবাদ, {checkout.result.name}!</h3>
+        <h3 className={skin.success.title}>{t.thankYou(checkout.result.name)}</h3>
         <p className={skin.success.text}>{texts.successText}</p>
         <p className={skin.success.text}>
-          অর্ডার নম্বর: <strong>{checkout.result.orderNumber}</strong> · মোবাইল: <strong>{checkout.result.phone}</strong>
+          {t.orderNumber}: <strong>{checkout.result.orderNumber}</strong> · {t.mobile}: <strong>{checkout.result.phone}</strong>
         </p>
-        <p className={skin.success.total}>সর্বমোট: {money(checkout.result.total, currency)}</p>
+        <p className={skin.success.total}>{t.totalColon} {money(checkout.result.total, currency)}</p>
         {texts.closingText ? <p className={skin.success.text}>{texts.closingText}</p> : null}
         <a href={trackHref} className={skin.success.link}>
-          অর্ডার ট্র্যাক করুন
+          {t.trackOrderLink}
         </a>
       </div>
     );
@@ -146,12 +148,12 @@ export function LandingOrderForm({
 
   const contact = (
     <>
-      <Field id={`${id}-name`} label="আপনার নাম" error={errors.name} skin={skin}>
+      <Field id={`${id}-name`} label={t.yourName} error={errors.name} skin={skin}>
         <input
           id={`${id}-name`}
           type="text"
           autoComplete="name"
-          placeholder="পুরো নাম লিখুন"
+          placeholder={t.fullNamePlaceholder}
           value={name}
           onChange={(e) => {
             setName(e.target.value);
@@ -163,7 +165,7 @@ export function LandingOrderForm({
           className={`${skin.input} ${invalid('name')}`}
         />
       </Field>
-      <Field id={`${id}-phone`} label="মোবাইল নম্বর" error={errors.phone} skin={skin}>
+      <Field id={`${id}-phone`} label={t.mobileNumber} error={errors.phone} skin={skin}>
         <input
           id={`${id}-phone`}
           type="tel"
@@ -181,12 +183,12 @@ export function LandingOrderForm({
           className={`${skin.input} ${invalid('phone')}`}
         />
       </Field>
-      <Field id={`${id}-address`} label="পুরো ঠিকানা" error={errors.address} skin={skin}>
+      <Field id={`${id}-address`} label={t.fullAddress} error={errors.address} skin={skin}>
         <textarea
           id={`${id}-address`}
           rows={3}
           autoComplete="street-address"
-          placeholder="বাসা/ফ্ল্যাট নম্বর, রোড, এলাকা"
+          placeholder={t.addressPlaceholder}
           value={address}
           onChange={(e) => {
             setAddress(e.target.value);
@@ -199,7 +201,7 @@ export function LandingOrderForm({
         />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id={`${id}-district`} label="জেলা" error={errors.district} skin={skin}>
+        <Field id={`${id}-district`} label={t.district} error={errors.district} skin={skin}>
           <select
             id={`${id}-district`}
             value={checkout.districtId}
@@ -211,7 +213,7 @@ export function LandingOrderForm({
             aria-invalid={!!errors.district}
             className={`${skin.select} ${invalid('district')}`}
           >
-            <option value="">জেলা বাছাই করুন</option>
+            <option value="">{t.selectDistrict}</option>
             {checkout.districts.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}
@@ -219,7 +221,7 @@ export function LandingOrderForm({
             ))}
           </select>
         </Field>
-        <Field id={`${id}-upazila`} label="থানা / উপজেলা" error={errors.upazila} skin={skin}>
+        <Field id={`${id}-upazila`} label={t.thanaUpazila} error={errors.upazila} skin={skin}>
           <select
             id={`${id}-upazila`}
             value={checkout.upazilaId}
@@ -231,7 +233,7 @@ export function LandingOrderForm({
             aria-invalid={!!errors.upazila}
             className={`${skin.select} ${invalid('upazila')}`}
           >
-            <option value="">{checkout.districtId ? 'থানা বাছাই করুন' : 'আগে জেলা বাছাই করুন'}</option>
+            <option value="">{checkout.districtId ? t.selectThana : t.selectDistrictFirst}</option>
             {checkout.upazilas.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.name}
@@ -245,9 +247,9 @@ export function LandingOrderForm({
 
   const delivery = (
     <fieldset id={`${id}-shipping`}>
-      <legend className={skin.label}>ডেলিভারি</legend>
+      <legend className={skin.label}>{t.delivery}</legend>
       {checkout.shippingMethods.length === 0 ? (
-        <p className={skin.choiceHint}>{pending ? 'ডেলিভারি চার্জ হিসাব হচ্ছে…' : demo ? 'পণ্য বাছাই করলে ডেলিভারি চার্জ দেখাবে' : 'জেলা বাছাই করলে ডেলিভারি চার্জ দেখাবে'}</p>
+        <p className={skin.choiceHint}>{pending ? t.deliveryCalculating : demo ? t.deliveryPickProduct : t.deliveryPickDistrict}</p>
       ) : (
         <div className="flex flex-col gap-3">
           {checkout.shippingMethods.map((method) => {
@@ -266,7 +268,7 @@ export function LandingOrderForm({
                   <span className={skin.choiceTitle}>{method.name}</span>
                   {method.estimatedDelivery ? <span className={skin.choiceHint}>{method.estimatedDelivery}</span> : null}
                 </span>
-                <span className={skin.choicePrice}>{amount === 0 ? 'ফ্রি' : money(amount, currency)}</span>
+                <span className={skin.choicePrice}>{amount === 0 ? t.free : money(amount, currency)}</span>
               </label>
             );
           })}
@@ -283,7 +285,7 @@ export function LandingOrderForm({
   const payment =
     checkout.paymentChoices.length > 1 ? (
       <fieldset>
-        <legend className={skin.label}>পেমেন্ট পদ্ধতি</legend>
+        <legend className={skin.label}>{t.paymentMethod}</legend>
         <div className="flex flex-col gap-3">
           {checkout.paymentChoices.map((choice) => (
             <label key={choice.key} className={skin.choice}>
@@ -305,35 +307,35 @@ export function LandingOrderForm({
       </fieldset>
     ) : checkout.paymentChoices.length === 1 ? (
       <p className={skin.choiceHint}>
-        পেমেন্ট: <strong>{checkout.paymentChoices[0]!.label}</strong> ({checkout.paymentChoices[0]!.hint})
+        {t.paymentColon} <strong>{checkout.paymentChoices[0]!.label}</strong> ({checkout.paymentChoices[0]!.hint})
       </p>
     ) : null;
 
   const summary = (
     <div className={skin.summary} aria-live="polite">
       <div className="flex justify-between gap-4">
-        <span className={skin.summaryLabel}>পণ্যের দাম</span>
+        <span className={skin.summaryLabel}>{t.productPrice}</span>
         <span className={skin.summaryValue}>{money(subtotal, currency)}</span>
       </div>
       {showSavings && estimate.saving > 0 ? (
         <div className="flex justify-between gap-4">
-          <span className={skin.summaryLabel}>আপনার সাশ্রয়</span>
+          <span className={skin.summaryLabel}>{t.yourSavings}</span>
           <span className={skin.savingValue}>{money(estimate.saving, currency)}</span>
         </div>
       ) : null}
       {discount > 0 ? (
         <div className="flex justify-between gap-4">
-          <span className={skin.summaryLabel}>ছাড়</span>
+          <span className={skin.summaryLabel}>{t.discount}</span>
           <span className={skin.savingValue}>-{money(discount, currency)}</span>
         </div>
       ) : null}
       <div className="flex justify-between gap-4">
-        <span className={skin.summaryLabel}>ডেলিভারি চার্জ</span>
-        <span className={skin.summaryValue}>{shipping === null ? '—' : shipping === 0 ? 'ফ্রি' : money(shipping, currency)}</span>
+        <span className={skin.summaryLabel}>{t.deliveryCharge}</span>
+        <span className={skin.summaryValue}>{shipping === null ? '—' : shipping === 0 ? t.free : money(shipping, currency)}</span>
       </div>
       <div className={skin.divider} />
       <div className="flex items-baseline justify-between gap-4">
-        <span className={skin.totalLabel}>সর্বমোট</span>
+        <span className={skin.totalLabel}>{t.grandTotal}</span>
         <span className={skin.totalValue}>{pending && lines.length > 0 ? '…' : money(total, currency)}</span>
       </div>
       {checkout.quoteError ? <p className={skin.error}>{checkout.quoteError}</p> : null}
@@ -354,15 +356,15 @@ export function LandingOrderForm({
         aria-busy={checkout.submitting || pending}
       >
         {checkout.submitting
-          ? 'অর্ডার পাঠানো হচ্ছে…'
+          ? t.sendingOrder
           : pending
-            ? 'মোট দাম হিসাব হচ্ছে…'
+            ? t.calculatingTotal
             : texts.buttonLabel}
       </button>
       {texts.note ? <p className={skin.note}>{texts.note}</p> : null}
       <p className={`${skin.note} flex items-center justify-center gap-2`}>
         <LpIcon name="lock" className="h-4 w-4" />
-        আপনার তথ্য শুধু অর্ডারের জন্য ব্যবহার করা হবে · {store.name}
+        {t.privacyNote(store.name)}
       </p>
     </div>
   );

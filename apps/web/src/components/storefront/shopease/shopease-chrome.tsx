@@ -2,19 +2,16 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import type { PublicStore, ThemeMenuItem } from '@ecomesta/types';
+import type { PublicStore } from '@ecomesta/types';
 import { withHomeMenuItem } from '@ecomesta/utils';
 import { CartDrawer } from '@/components/cart-drawer';
 import { useStoreThemeConfig } from '@/components/storefront/theme-provider';
 import { useCart } from '@/lib/cart';
 import { storeDisplayName } from '@/lib/store-display-name';
+import { defaultStorefrontMenu } from '@/lib/storefront-i18n';
+import { useStorefrontI18n } from '@/lib/storefront-i18n-context';
 import { withStoreParam } from '@/lib/theme';
 import { Icon } from './icons';
-
-const DEFAULT_MENU: ThemeMenuItem[] = [
-  { label: 'Shop', href: '/products' },
-  { label: 'Track order', href: '/track-order' },
-];
 
 const DARK = 'var(--theme-secondary, #0f2b20)';
 
@@ -49,6 +46,7 @@ function BrandMark({ store, size = 'md' }: { store: PublicStore; size?: 'md' | '
 /** Dark promo strip above the header (the announcement, plus a secure-checkout note). */
 export function ShopEaseTopBar({ store }: { store: PublicStore }) {
   const config = useStoreThemeConfig();
+  const { t } = useStorefrontI18n();
   const announcement = config.announcement ?? {};
   const text = announcement.enabled !== false ? announcement.text?.trim() : '';
   const storeSlug = useStoreSlug(store);
@@ -72,7 +70,7 @@ export function ShopEaseTopBar({ store }: { store: PublicStore }) {
         )}
         <p className="hidden items-center gap-2 font-semibold sm:flex">
           <Icon name="lock" className="h-4 w-4 text-[var(--color-accent)]" />
-          Secure checkout
+          {t.secureCheckout}
         </p>
       </div>
     </div>
@@ -83,8 +81,12 @@ export function ShopEaseHeader({ store }: { store: PublicStore }) {
   const { itemCount, setDrawerOpen } = useCart();
   const pathname = usePathname();
   const storeSlug = useStoreSlug(store);
+  const { t, locale } = useStorefrontI18n();
   const header = useStoreThemeConfig().header ?? {};
-  const menu = withHomeMenuItem(header.menuItems?.length ? header.menuItems : DEFAULT_MENU);
+  const menu = withHomeMenuItem(
+    header.menuItems?.length ? header.menuItems : defaultStorefrontMenu(locale, 'shopease'),
+    t.home,
+  );
   const showCart = header.showCart !== false;
 
   return (
@@ -94,7 +96,7 @@ export function ShopEaseHeader({ store }: { store: PublicStore }) {
           <Link href={withStoreParam('/', storeSlug)} className="min-w-0">
             <BrandMark store={store} />
           </Link>
-          <nav className="hidden items-center gap-7 text-sm font-medium md:flex" aria-label="Primary">
+          <nav className="hidden items-center gap-7 text-sm font-medium md:flex" aria-label={t.primaryNav}>
             {menu.map((item) => (
               <Link
                 key={`${item.label}-${item.href}`}
@@ -109,7 +111,7 @@ export function ShopEaseHeader({ store }: { store: PublicStore }) {
             {header.showSearch !== false ? (
               <Link
                 href={withStoreParam('/products', storeSlug)}
-                aria-label="Search products"
+                aria-label={t.searchProducts}
                 className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-ink)] hover:bg-[var(--color-surface)]"
               >
                 <Icon name="search" />
@@ -119,7 +121,7 @@ export function ShopEaseHeader({ store }: { store: PublicStore }) {
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
-                aria-label={`Open cart, ${itemCount} items`}
+                aria-label={t.openCartAria(itemCount)}
                 className="relative flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-ink)] hover:bg-[var(--color-surface)]"
               >
                 <Icon name="cart" />
@@ -134,12 +136,12 @@ export function ShopEaseHeader({ store }: { store: PublicStore }) {
               href={withStoreParam('/products', storeSlug)}
               className="hidden rounded-lg bg-[var(--color-accent)] px-5 py-2.5 text-sm font-bold uppercase tracking-wide text-white hover:bg-[var(--color-accent-hover)] sm:inline-flex"
             >
-              Shop now
+              {t.shopNow}
             </Link>
           </div>
         </div>
         {/* Phones: the menu stays reachable without a drawer. */}
-        <nav className="flex gap-5 overflow-x-auto border-t border-[var(--color-border)] px-4 py-2 text-sm font-medium md:hidden" aria-label="Primary (mobile)">
+        <nav className="flex gap-5 overflow-x-auto border-t border-[var(--color-border)] px-4 py-2 text-sm font-medium md:hidden" aria-label={t.primaryNavMobile}>
           {menu.map((item) => (
             <Link key={`m-${item.label}-${item.href}`} href={withStoreParam(item.href, storeSlug)} className="shrink-0 text-[var(--color-ink)]">
               {item.label}
@@ -165,12 +167,16 @@ const SOCIAL_LABELS: Record<string, string> = {
 
 export function ShopEaseFooter({ store }: { store: PublicStore }) {
   const storeSlug = useStoreSlug(store);
+  const { t, locale } = useStorefrontI18n();
   const config = useStoreThemeConfig();
   const footer = config.footer ?? {};
   const brandName = storeDisplayName(store, config.branding?.brandName);
-  const copyright = footer.copyright?.trim() || `© ${new Date().getFullYear()} ${brandName}. All rights reserved.`;
+  const copyright =
+    footer.copyright?.trim() || t.allRightsReserved(new Date().getFullYear(), brandName);
   const contact = store.contact ?? { email: null, phone: null, address: null };
-  const quickLinks = footer.menuItems?.length ? footer.menuItems : DEFAULT_MENU;
+  const quickLinks = footer.menuItems?.length
+    ? footer.menuItems
+    : defaultStorefrontMenu(locale, 'shopease');
 
   return (
     <footer data-theme-section="footer" className="mt-auto">
@@ -180,7 +186,7 @@ export function ShopEaseFooter({ store }: { store: PublicStore }) {
             <BrandMark store={store} size="sm" />
             {footer.tagline ? <p className="max-w-xs text-sm text-[var(--color-muted)]">{footer.tagline}</p> : null}
             {footer.socialLinks?.length ? (
-              <ul className="flex flex-wrap gap-2" aria-label="Social profiles">
+              <ul className="flex flex-wrap gap-2" aria-label={t.socialProfiles}>
                 {footer.socialLinks.map((link) => (
                   <li key={`${link.network}-${link.url}`}>
                     <a
@@ -196,8 +202,8 @@ export function ShopEaseFooter({ store }: { store: PublicStore }) {
               </ul>
             ) : null}
           </div>
-          <nav aria-label="Quick links">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--color-ink)]">Quick links</h2>
+          <nav aria-label={t.quickLinks}>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--color-ink)]">{t.quickLinks}</h2>
             <ul className="mt-4 space-y-2.5 text-sm text-[var(--color-muted)]">
               {quickLinks.map((item) => (
                 <li key={`${item.label}-${item.href}`}>
@@ -208,24 +214,24 @@ export function ShopEaseFooter({ store }: { store: PublicStore }) {
               ))}
             </ul>
           </nav>
-          <nav aria-label="Customer care">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--color-ink)]">Customer care</h2>
+          <nav aria-label={t.customerCare}>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--color-ink)]">{t.customerCare}</h2>
             <ul className="mt-4 space-y-2.5 text-sm text-[var(--color-muted)]">
               <li>
-                <Link href={withStoreParam('/track-order', storeSlug)} className="hover:text-[var(--color-accent)]">Track your order</Link>
+                <Link href={withStoreParam('/track-order', storeSlug)} className="hover:text-[var(--color-accent)]">{t.trackYourOrder}</Link>
               </li>
               <li>
-                <Link href={withStoreParam('/cart', storeSlug)} className="hover:text-[var(--color-accent)]">Your cart</Link>
+                <Link href={withStoreParam('/cart', storeSlug)} className="hover:text-[var(--color-accent)]">{t.yourCart}</Link>
               </li>
               <li>
-                <Link href={withStoreParam('/products', storeSlug)} className="hover:text-[var(--color-accent)]">All products</Link>
+                <Link href={withStoreParam('/products', storeSlug)} className="hover:text-[var(--color-accent)]">{t.allProducts}</Link>
               </li>
             </ul>
           </nav>
           {contact.email || contact.phone || contact.address ? (
             <div>
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--color-ink)]">Contact us</h2>
-              <address className="mt-4 space-y-2.5 text-sm not-italic text-[var(--color-muted)]" aria-label="Store contact">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--color-ink)]">{t.contactUs}</h2>
+              <address className="mt-4 space-y-2.5 text-sm not-italic text-[var(--color-muted)]" aria-label={t.storeContact}>
                 {contact.email ? (
                   <a href={`mailto:${contact.email}`} className="flex items-center gap-2 hover:text-[var(--color-accent)]">
                     <Icon name="mail" className="h-4 w-4 shrink-0" />

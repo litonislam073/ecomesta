@@ -19,6 +19,7 @@ import { lineKey, useCart } from '@/lib/cart';
 import { formatMoney } from '@/lib/money';
 import { contactProof, rememberOrderContact } from '@/lib/order-contact';
 import { publicGet, publicPost, PublicApiError } from '@/lib/public-api';
+import { useStorefrontI18n } from '@/lib/storefront-i18n-context';
 
 const QUOTE_DEBOUNCE_MS = 250;
 /**
@@ -260,6 +261,7 @@ export function CheckoutForm({
 } = {}) {
   const router = useRouter();
   const formId = useId();
+  const { t, numberLocale } = useStorefrontI18n();
   const {
     lines,
     currency,
@@ -374,7 +376,7 @@ export function CheckoutForm({
         setShippingLoadError(
           err instanceof PublicApiError
             ? err.message
-            : 'Could not load checkout options.',
+            : t.couldNotLoadCheckout,
         );
       }
     }
@@ -529,7 +531,7 @@ export function CheckoutForm({
               ? `${quoted.productName} · ${quoted.variantName}`
               : quoted.productName;
             return [
-              `${label}: price changed from ${formatMoney(stored.unitPrice, data.currency)} to ${formatMoney(quoted.unitPrice, data.currency)}.`,
+              `${label}: price changed from ${formatMoney(stored.unitPrice, data.currency, numberLocale)} to ${formatMoney(quoted.unitPrice, data.currency, numberLocale)}.`,
             ];
           });
           return changed.length > 0 ? changed : prev;
@@ -546,10 +548,10 @@ export function CheckoutForm({
         setQuote(null);
         setQuoteError(
           timedOut
-            ? 'Calculating your total is taking too long. Check your connection and try again.'
+            ? t.quoteTimeout
             : err instanceof PublicApiError
               ? err.message
-              : 'Could not calculate your order total. Please try again.',
+              : t.couldNotQuote,
         );
       } finally {
         window.clearTimeout(deadline);
@@ -629,7 +631,7 @@ export function CheckoutForm({
     setCouponMessage(null);
     const code = couponDraft.trim().toUpperCase();
     if (!code) {
-      setCouponMessage('Enter a coupon code.');
+      setCouponMessage(t.enterCoupon);
       return;
     }
     setCouponBusy(true);
@@ -662,7 +664,7 @@ export function CheckoutForm({
       setCouponMessage(
         err instanceof PublicApiError
           ? err.message
-          : 'Could not apply this coupon.',
+          : t.couldNotApplyCoupon,
       );
     } finally {
       setCouponBusy(false);
@@ -679,10 +681,10 @@ export function CheckoutForm({
     return (
       <div className="rounded-lg border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-16 text-center">
         <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-tight">
-          Checkout
+          {t.checkoutTitle}
         </h1>
         <p className="mt-3 text-[var(--color-muted)]" role="status">
-          Order placed — taking you to the confirmation page…
+          {t.orderPlacedRedirect}
         </p>
       </div>
     );
@@ -692,14 +694,14 @@ export function CheckoutForm({
     return (
       <div className="rounded-lg border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-16 text-center">
         <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-tight">
-          Checkout
+          {t.checkoutTitle}
         </h1>
-        <p className="mt-3 text-[var(--color-muted)]">Your cart is empty.</p>
+        <p className="mt-3 text-[var(--color-muted)]">{t.emptyCart}</p>
         <Link
           href={`/products?store=${encodeURIComponent(storeSlug)}`}
           className="mt-4 inline-block text-[var(--color-accent)] hover:underline"
         >
-          Continue shopping
+          {t.continueShopping}
         </Link>
       </div>
     );
@@ -719,58 +721,58 @@ export function CheckoutForm({
     setError(null);
 
     if (!contactName.trim()) {
-      setError('Please enter your name.');
+      setError(t.pleaseEnterName);
       return;
     }
     if (!phone.trim()) {
-      setError('A phone number is required to place this order.');
+      setError(t.phoneRequired);
       return;
     }
     if (!isValidPhone(phone)) {
-      setError('Enter a valid phone number, for example 01711000000.');
+      setError(t.invalidPhone);
       return;
     }
     if (email.trim() && !EMAIL_PATTERN.test(email.trim())) {
-      setError('Enter a valid email address, or leave it empty.');
+      setError(t.invalidEmail);
       return;
     }
     if (!shipping.addressLine1.trim() || !shipping.country.trim()) {
-      setError('Enter your full delivery address.');
+      setError(t.enterDeliveryAddress);
       return;
     }
     if (!shipping.divisionId || !shipping.districtId || !shipping.upazilaId) {
-      setError('Select your district and thana / upazila for delivery.');
+      setError(t.selectDistrictThana);
       return;
     }
     if (!shippingMethodId) {
-      setError('Please select a shipping method.');
+      setError(t.selectShipping);
       return;
     }
     if (couponBusy) {
-      setError('Please wait until the coupon check finishes.');
+      setError(t.waitCoupon);
       return;
     }
     if (!quote || !quoteReady) {
-      setError('Your order total is still being calculated. Please wait a moment.');
+      setError(t.waitTotal);
       return;
     }
     if (paymentProvider === 'COD' && selectedShipping?.codAllowed === false) {
-      setError('Cash on delivery is not available for this shipping method.');
+      setError(t.codNotForShipping);
       return;
     }
     if (!paymentChoiceValid) {
-      setError('This store has no payment option for this order. Please contact the store.');
+      setError(t.noPaymentOption);
       return;
     }
     if (
       !billingSame &&
       (!billing.addressLine1.trim() || !billing.country.trim())
     ) {
-      setError('Complete the required billing address fields.');
+      setError(t.completeBilling);
       return;
     }
     if (!billingSame && (!billing.districtId || !billing.upazilaId)) {
-      setError('Select your billing district and thana / upazila.');
+      setError(t.selectBillingDistrict);
       return;
     }
 
@@ -903,7 +905,7 @@ export function CheckoutForm({
     ? !quoteLoading && quote?.couponCode?.toUpperCase() === couponCode.toUpperCase()
       ? `Coupon ${quote.couponCode} applied.`
       : quoteLoading || couponBusy
-        ? 'Updating totals…'
+        ? t.updatingTotals
         : null
     : null;
 
@@ -921,7 +923,7 @@ export function CheckoutForm({
     >
       <div className="space-y-6">
         <section className={sectionClass}>
-          <StepHeading step={1} title="Delivery details" hint="Where should we send your order?" />
+          <StepHeading step={1} title={t.deliveryDetails} hint={t.deliveryDetailsHint} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Full name">
               <input
@@ -1114,7 +1116,7 @@ export function CheckoutForm({
         <section className={sectionClass}>
           <StepHeading
             step={2}
-            title="Delivery method"
+            title={t.deliveryMethod}
             hint={
               locationReady && quoteZoneName
                 ? `Delivery zone: ${quoteZoneName}`
@@ -1138,7 +1140,7 @@ export function CheckoutForm({
             </p>
           ) : (
             <fieldset className="grid gap-3">
-              <legend className="sr-only">Shipping method</legend>
+              <legend className="sr-only">{t.shippingMethodLegend}</legend>
               {shippingMethods.map((method) => {
                 const amount = method.amount ?? method.price;
                 const free =
@@ -1148,8 +1150,8 @@ export function CheckoutForm({
                 const details = [
                   method.estimatedDelivery,
                   method.description,
-                  method.freeShippingApplied ? 'Free shipping applied' : null,
-                  method.codAllowed === false ? 'COD not available' : null,
+                  method.freeShippingApplied ? t.freeShippingApplied : null,
+                  method.codAllowed === false ? t.codNotAvailable : null,
                 ].filter(Boolean);
                 return (
                   <OptionTile
@@ -1160,7 +1162,7 @@ export function CheckoutForm({
                     icon="truck"
                     title={method.name}
                     description={details.length ? details.join(' · ') : undefined}
-                    aside={free ? 'Free' : formatMoney(amount, currency)}
+                    aside={free ? t.free : formatMoney(amount, currency, numberLocale)}
                   />
                 );
               })}
@@ -1169,12 +1171,12 @@ export function CheckoutForm({
         </section>
 
         <section className={sectionClass}>
-          <StepHeading step={3} title="Payment" hint="All transactions are secure." />
+          <StepHeading step={3} title={t.payment} hint={t.paymentSecureHint} />
           <fieldset className="grid gap-3">
-            <legend className="sr-only">Payment method</legend>
+            <legend className="sr-only">{t.paymentMethodLegend}</legend>
             {offlineOptions !== null && paymentChoices.length === 0 ? (
               <p role="alert" className="rounded-xl border border-dashed border-[var(--color-border)] px-4 py-5 text-center text-sm text-[var(--color-muted)]">
-                No payment option is available for this delivery method. Please choose another delivery method or contact the store.
+                {t.noPaymentForDelivery}
               </p>
             ) : null}
             {offlineOffered('COD', 'CASH') ? (
@@ -1187,11 +1189,11 @@ export function CheckoutForm({
                 setPaymentMethod('CASH');
               }}
               icon="cash"
-              title="Cash on delivery"
+              title={t.cashOnDelivery}
               description={
                 codAllowedForMethod
-                  ? 'Pay in cash when your order arrives.'
-                  : 'Not available for the selected delivery method.'
+                  ? t.payCashOnArrival
+                  : t.notAvailableForDelivery
               }
             />
             ) : null}
@@ -1204,8 +1206,8 @@ export function CheckoutForm({
                   setPaymentMethod('CARD');
                 }}
                 icon="wallet"
-                title="Pay online"
-                description="Mobile banking, cards or net banking via SSLCommerz."
+                title={t.payOnline}
+                description={t.payOnlineSsl}
                 badges={['bKash', 'Nagad', 'Rocket', 'Visa', 'Mastercard']}
               />
             ) : null}
@@ -1218,8 +1220,8 @@ export function CheckoutForm({
                   setPaymentMethod('CARD');
                 }}
                 icon="card"
-                title="Pay with card"
-                description="Secure card payment with Stripe."
+                title={t.payWithCard}
+                description={t.payWithStripe}
                 badges={['Visa', 'Mastercard', 'Amex']}
               />
             ) : null}
@@ -1232,8 +1234,8 @@ export function CheckoutForm({
                   setPaymentMethod('CARD');
                 }}
                 icon="card"
-                title="Online test payment"
-                description="Simulated payment for testing. No money is charged."
+                title={t.onlineTestPayment}
+                description={t.onlineTestPaymentHint}
               />
             ) : null}
             {offlineOffered('OTHER', 'BANK_TRANSFER') ? (
@@ -1245,12 +1247,12 @@ export function CheckoutForm({
                   setPaymentMethod('BANK_TRANSFER');
                 }}
                 icon="bank"
-                title="Bank transfer"
-                description="Transfer to the store’s bank account; the store confirms your payment."
+                title={t.bankTransfer}
+                description={t.bankTransferDesc}
               />
             ) : null}
             {paymentProvider === 'OTHER' && paymentMethod === 'BANK_TRANSFER' && offlineDetails('BANK_TRANSFER') ? (
-              <PaymentDetails title="Send your payment to">{offlineDetails('BANK_TRANSFER')}</PaymentDetails>
+              <PaymentDetails title={t.sendPaymentTo}>{offlineDetails('BANK_TRANSFER')}</PaymentDetails>
             ) : null}
             {offlineOffered('OTHER', 'OTHER') ? (
               <OptionTile
@@ -1261,12 +1263,12 @@ export function CheckoutForm({
                   setPaymentMethod('OTHER');
                 }}
                 icon="store"
-                title="Other payment"
-                description="Arrange payment directly with the store."
+                title={t.otherPayment}
+                description={t.otherPaymentDesc}
               />
             ) : null}
             {paymentProvider === 'OTHER' && paymentMethod === 'OTHER' && offlineDetails('OTHER') ? (
-              <PaymentDetails title="How to pay">{offlineDetails('OTHER')}</PaymentDetails>
+              <PaymentDetails title={t.howToPay}>{offlineDetails('OTHER')}</PaymentDetails>
             ) : null}
           </fieldset>
         </section>
@@ -1274,7 +1276,7 @@ export function CheckoutForm({
 
       <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
         <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 sm:p-6">
-          <h2 className="text-lg font-semibold">Order summary</h2>
+          <h2 className="text-lg font-semibold">{t.orderSummary}</h2>
           {priceNotices.length > 0 ? (
             <div
               className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
@@ -1333,11 +1335,11 @@ export function CheckoutForm({
                             {line.variantName ? ` · ${line.variantName}` : ''}
                           </span>
                           <span className="shrink-0 font-medium">
-                            {formatMoney(line.lineTotal, quote.currency)}
+                            {formatMoney(line.lineTotal, quote.currency, numberLocale)}
                           </span>
                         </span>
                         <span className="block text-xs text-[var(--color-muted)]">
-                          {formatMoney(line.unitPrice, quote.currency)} each
+                          {formatMoney(line.unitPrice, quote.currency, numberLocale)} {t.each}
                         </span>
                         <span className="mt-2 flex items-center gap-2">
                           <span className="inline-flex items-center overflow-hidden rounded-lg border border-[var(--color-border)]">
@@ -1424,33 +1426,34 @@ export function CheckoutForm({
 
               <dl className="mt-4 space-y-2 border-t border-[var(--color-border)] pt-4 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-[var(--color-muted)]">Subtotal</dt>
-                  <dd>{formatMoney(quote.subtotal, quote.currency)}</dd>
+                  <dt className="text-[var(--color-muted)]">{t.subtotal}</dt>
+                  <dd>{formatMoney(quote.subtotal, quote.currency, numberLocale)}</dd>
                 </div>
                 {quote.couponCode ? (
                   <div className="flex justify-between text-[var(--color-muted)]">
-                    <dt>Discount ({quote.couponCode})</dt>
-                    <dd>−{formatMoney(quote.discountTotal, quote.currency)}</dd>
+                    <dt>{t.discount} ({quote.couponCode})</dt>
+                    <dd>−{formatMoney(quote.discountTotal, quote.currency, numberLocale)}</dd>
                   </div>
                 ) : null}
                 <div className="flex justify-between">
-                  <dt className="text-[var(--color-muted)]">Shipping</dt>
+                  <dt className="text-[var(--color-muted)]">{t.shipping}</dt>
                   <dd>
                     {locationReady ? (
-                      formatMoney(quote.shippingTotal, quote.currency)
+                      formatMoney(quote.shippingTotal, quote.currency, numberLocale)
                     ) : (
                       <span className="text-[var(--color-muted)]">Select location</span>
                     )}
                   </dd>
                 </div>
                 <div className="flex items-baseline justify-between border-t border-[var(--color-border)] pt-3 text-base font-semibold">
-                  <dt>Total</dt>
+                  <dt>{t.total}</dt>
                   <dd className="text-xl">
                     {formatMoney(
                       locationReady
                         ? quote.total
                         : (Number(quote.total) - Number(quote.shippingTotal)).toFixed(2),
                       quote.currency,
+                      numberLocale,
                     )}
                   </dd>
                 </div>
@@ -1458,13 +1461,13 @@ export function CheckoutForm({
             </>
           ) : !quoteError ? (
             <p className="mt-4 text-sm text-[var(--color-muted)]" role="status">
-              Calculating current prices…
+              {t.calculatingPrices}
             </p>
           ) : null}
           <p className="mt-3 text-xs text-[var(--color-muted)]">
             {quoteLoading && quote
-              ? 'Updating totals…'
-              : 'Prices, shipping and discounts shown are the current store prices.'}
+              ? t.updatingTotals
+              : t.pricesNote}
           </p>
 
           {error ? (
@@ -1483,10 +1486,10 @@ export function CheckoutForm({
             aria-busy={submitting || couponBusy}
           >
             {couponBusy
-              ? 'Checking coupon…'
+              ? t.checkingCoupon
               : submitting
-                ? 'Placing order…'
-                : 'Place order'}
+                ? t.placingOrder
+                : t.placeOrder}
           </Button>
         </div>
       </aside>

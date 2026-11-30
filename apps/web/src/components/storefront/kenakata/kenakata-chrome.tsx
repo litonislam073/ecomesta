@@ -10,14 +10,11 @@ import { useStoreThemeConfig } from '@/components/storefront/theme-provider';
 import { useCart } from '@/lib/cart';
 import { storeDisplayName } from '@/lib/store-display-name';
 import { storePaymentLabels } from '@/lib/store-payment-labels';
+import { defaultStorefrontMenu } from '@/lib/storefront-i18n';
+import { useStorefrontI18n } from '@/lib/storefront-i18n-context';
 import { withStoreParam } from '@/lib/theme';
 import { KIcon } from './icons';
 import { KK } from './kenakata-utils';
-
-const DEFAULT_MENU: ThemeMenuItem[] = [
-  { label: 'All products', href: '/products' },
-  { label: 'Track order', href: '/track-order' },
-];
 
 export function useKenakataStoreSlug(store: PublicStore) {
   return useSearchParams().get('store') ?? store.slug;
@@ -72,10 +69,11 @@ export function KenakataTopBar({ store }: { store: PublicStore }) {
 
 function CartButton({ storeSlug }: { storeSlug: string }) {
   const { itemCount } = useCart();
+  const { t } = useStorefrontI18n();
   return (
     <Link
       href={withStoreParam('/cart', storeSlug)}
-      aria-label={`Cart, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
+      aria-label={t.cartAria(itemCount)}
       className="relative flex h-11 w-11 items-center justify-center rounded-full text-[var(--color-ink)] hover:bg-[var(--color-surface)]"
     >
       <KIcon name="cart" />
@@ -90,6 +88,7 @@ function CartButton({ storeSlug }: { storeSlug: string }) {
 }
 
 function SearchForm({ storeSlug, className, inputLabel }: { storeSlug: string; className: string; inputLabel: string }) {
+  const { t } = useStorefrontI18n();
   return (
     <form action="/products" method="get" role="search" className={className}>
       <input type="hidden" name="store" value={storeSlug} />
@@ -97,7 +96,7 @@ function SearchForm({ storeSlug, className, inputLabel }: { storeSlug: string; c
       <input
         type="search"
         name="q"
-        aria-label="Search products"
+        aria-label={t.searchProducts}
         placeholder={inputLabel}
         className="min-w-0 flex-1 bg-transparent text-[var(--color-ink)] outline-none placeholder:text-[var(--color-muted)]"
       />
@@ -107,10 +106,11 @@ function SearchForm({ storeSlug, className, inputLabel }: { storeSlug: string; c
 
 /** Logo, checkout steps and a secure-checkout note: the focused checkout header. */
 function KenakataCheckoutHeader({ store, storeSlug }: { store: PublicStore; storeSlug: string }) {
+  const { t } = useStorefrontI18n();
   const steps: { label: string; state: 'done' | 'now' | 'todo' }[] = [
-    { label: 'Cart', state: 'done' },
-    { label: 'Details and payment', state: 'now' },
-    { label: 'Confirmation', state: 'todo' },
+    { label: t.stepCart, state: 'done' },
+    { label: t.stepDetails, state: 'now' },
+    { label: t.stepConfirmation, state: 'todo' },
   ];
   return (
     <header data-theme-section="header" className="border-b border-[var(--color-border)] bg-white">
@@ -118,7 +118,7 @@ function KenakataCheckoutHeader({ store, storeSlug }: { store: PublicStore; stor
         <Link href={withStoreParam('/', storeSlug)} className="min-w-0">
           <KenakataBrand store={store} />
         </Link>
-        <ol className="hidden items-center gap-4 text-[15px] sm:flex" aria-label="Checkout steps">
+        <ol className="hidden items-center gap-4 text-[15px] sm:flex" aria-label={t.checkoutSteps}>
           {steps.map((step, index) => (
             <li key={step.label} className="flex items-center gap-4">
               {index > 0 ? <span aria-hidden="true" className="h-px w-7 bg-[var(--color-border)]" /> : null}
@@ -135,14 +135,14 @@ function KenakataCheckoutHeader({ store, storeSlug }: { store: PublicStore; stor
                   {step.state === 'done' ? <KIcon name="check" className="h-4 w-4" /> : index + 1}
                 </span>
                 {step.label}
-                {step.state === 'now' ? <span className="sr-only">(current step)</span> : null}
+                {step.state === 'now' ? <span className="sr-only">{t.currentStep}</span> : null}
               </span>
             </li>
           ))}
         </ol>
         <p className="flex items-center gap-2 text-sm text-[var(--color-muted)]">
           <KIcon name="lock" className="h-[18px] w-[18px]" />
-          Secure checkout
+          {t.secureCheckout}
         </p>
       </div>
     </header>
@@ -152,11 +152,15 @@ function KenakataCheckoutHeader({ store, storeSlug }: { store: PublicStore; stor
 export function KenakataHeader({ store }: { store: PublicStore }) {
   const pathname = usePathname();
   const storeSlug = useKenakataStoreSlug(store);
+  const { t, locale } = useStorefrontI18n();
   const header = useStoreThemeConfig().header ?? {};
   const [menuOpen, setMenuOpen] = useState(false);
   if (pathname.startsWith('/checkout')) return <KenakataCheckoutHeader store={store} storeSlug={storeSlug} />;
 
-  const menu = withHomeMenuItem(header.menuItems?.length ? header.menuItems : DEFAULT_MENU);
+  const menu = withHomeMenuItem(
+    header.menuItems?.length ? header.menuItems : defaultStorefrontMenu(locale, 'kenakata'),
+    t.home,
+  );
   const showSearch = header.showSearch !== false;
   const showCart = header.showCart !== false;
 
@@ -171,7 +175,7 @@ export function KenakataHeader({ store }: { store: PublicStore }) {
             <button
               type="button"
               onClick={() => setMenuOpen((open) => !open)}
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-label={menuOpen ? t.closeMenu : t.openMenu}
               aria-expanded={menuOpen}
               aria-controls="kk-mobile-menu"
               className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full text-[var(--color-ink)] hover:bg-[var(--color-surface)] lg:hidden"
@@ -184,7 +188,7 @@ export function KenakataHeader({ store }: { store: PublicStore }) {
             {showSearch ? (
               <SearchForm
                 storeSlug={storeSlug}
-                inputLabel="Search for products"
+                inputLabel={t.searchForProducts}
                 className="hidden h-12 flex-1 items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-5 focus-within:border-[var(--color-accent)] focus-within:ring-2 focus-within:ring-[color-mix(in_srgb,var(--color-accent)_20%,transparent)] md:flex"
               />
             ) : (
@@ -196,11 +200,11 @@ export function KenakataHeader({ store }: { store: PublicStore }) {
                 className="hidden h-11 items-center gap-2 rounded-full px-3 font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] sm:flex"
               >
                 <KIcon name="truck" />
-                Track order
+                {t.trackOrder}
               </Link>
               <Link
                 href={withStoreParam('/track-order', storeSlug)}
-                aria-label="Track order"
+                aria-label={t.trackOrder}
                 className="flex h-11 w-11 items-center justify-center rounded-full text-[var(--color-ink)] hover:bg-[var(--color-surface)] sm:hidden"
               >
                 <KIcon name="truck" />
@@ -211,11 +215,11 @@ export function KenakataHeader({ store }: { store: PublicStore }) {
           {showSearch ? (
             <SearchForm
               storeSlug={storeSlug}
-              inputLabel="Search products"
+              inputLabel={t.searchProducts}
               className="mb-3 flex h-12 items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-5 md:hidden"
             />
           ) : null}
-          <nav className="hidden flex-wrap gap-x-7 text-[15px] font-medium lg:flex" aria-label="Primary">
+          <nav className="hidden flex-wrap gap-x-7 text-[15px] font-medium lg:flex" aria-label={t.primaryNav}>
             {menu.map((item, index) => (
               <Link
                 key={`${item.label}-${item.href}`}
@@ -233,7 +237,7 @@ export function KenakataHeader({ store }: { store: PublicStore }) {
           id="kk-mobile-menu"
           hidden={!menuOpen}
           className="border-t border-[var(--color-border)] bg-white lg:hidden"
-          aria-label="Primary (mobile)"
+          aria-label={t.primaryNavMobile}
         >
           <div className="mx-auto flex max-w-7xl flex-col px-4 py-2 sm:px-8">
             {menu.map((item) => (
@@ -272,13 +276,15 @@ const SOCIAL: Record<string, { label: string; path: string; fill?: boolean }> = 
 export function KenakataFooter({ store }: { store: PublicStore }) {
   const pathname = usePathname();
   const storeSlug = useKenakataStoreSlug(store);
+  const { t, locale } = useStorefrontI18n();
   const config = useStoreThemeConfig();
   const footer = config.footer ?? {};
   const brandName = storeDisplayName(store, config.branding?.brandName);
-  const paymentChips = storePaymentLabels(store);
-  const copyright = footer.copyright?.trim() || `© ${new Date().getFullYear()} ${brandName}. All rights reserved.`;
+  const paymentChips = storePaymentLabels(store, locale);
+  const copyright =
+    footer.copyright?.trim() || t.allRightsReserved(new Date().getFullYear(), brandName);
   const contact = store.contact ?? { email: null, phone: null, address: null };
-  const links = footer.menuItems?.length ? footer.menuItems : DEFAULT_MENU;
+  const links = footer.menuItems?.length ? footer.menuItems : defaultStorefrontMenu(locale, 'kenakata');
   const link = (item: ThemeMenuItem) => (
     <Link key={`${item.label}-${item.href}`} href={withStoreParam(item.href, storeSlug)} className="hover:text-white">
       {item.label}
@@ -290,7 +296,7 @@ export function KenakataFooter({ store }: { store: PublicStore }) {
       <footer data-theme-section="footer" className="mt-16 text-slate-300" style={{ backgroundColor: KK.ink }}>
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm sm:px-8">
           <p>{copyright}</p>
-          <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Footer">
+          <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label={t.footerNav}>
             {links.map(link)}
           </nav>
         </div>
@@ -312,19 +318,19 @@ export function KenakataFooter({ store }: { store: PublicStore }) {
               </address>
             ) : null}
           </div>
-          <nav className="flex flex-col gap-3" aria-label="Shop">
-            <h2 className="mb-1 text-sm font-semibold uppercase tracking-widest text-white">Shop</h2>
+          <nav className="flex flex-col gap-3" aria-label={t.shopNav}>
+            <h2 className="mb-1 text-sm font-semibold uppercase tracking-widest text-white">{t.shop}</h2>
             {links.map(link)}
           </nav>
-          <nav className="flex flex-col gap-3" aria-label="Help">
-            <h2 className="mb-1 text-sm font-semibold uppercase tracking-widest text-white">Help</h2>
-            {link({ label: 'Track your order', href: '/track-order' })}
-            {link({ label: 'Your cart', href: '/cart' })}
-            {link({ label: 'All products', href: '/products' })}
+          <nav className="flex flex-col gap-3" aria-label={t.helpNav}>
+            <h2 className="mb-1 text-sm font-semibold uppercase tracking-widest text-white">{t.helpNav}</h2>
+            {link({ label: t.trackYourOrder, href: '/track-order' })}
+            {link({ label: t.yourCart, href: '/cart' })}
+            {link({ label: t.allProducts, href: '/products' })}
           </nav>
           {footer.socialLinks?.length ? (
             <div className="flex flex-col gap-4">
-              <h2 className="mb-1 text-sm font-semibold uppercase tracking-widest text-white">Follow us</h2>
+              <h2 className="mb-1 text-sm font-semibold uppercase tracking-widest text-white">{t.followUs}</h2>
               <ul className="flex flex-wrap gap-3">
                 {footer.socialLinks.map((social) => {
                   const known = SOCIAL[social.network];
@@ -362,7 +368,7 @@ export function KenakataFooter({ store }: { store: PublicStore }) {
         <div className="mt-12 flex flex-col gap-5 border-t border-white/15 pt-6 text-sm md:flex-row md:items-center md:justify-between">
           <p>{copyright}</p>
           {footer.showPaymentIcons !== false && paymentChips.length > 0 ? (
-            <ul className="flex flex-wrap gap-2" aria-label="Accepted payment methods">
+            <ul className="flex flex-wrap gap-2" aria-label={t.acceptedPayments}>
               {paymentChips.map((chip) => (
                 <li key={chip} className="rounded-lg border border-white/30 px-3 py-1.5 font-semibold text-white">
                   {chip}

@@ -82,7 +82,7 @@ export default function GeneralSettingsPage() {
                 <Field
                   id="store-language"
                   label="Storefront language"
-                  hint="Sets the language of your storefront pages for browsers, screen readers and search engines."
+                  hint="Sets your shop’s page language (English or Bangla) for buttons, checkout, cart and search engines."
                 >
                   <Select
                     id="store-language"

@@ -1,5 +1,7 @@
 'use client';
 
+import { useStorefrontI18n } from '@/lib/storefront-i18n-context';
+
 import Link from 'next/link';
 import type { PublicProductCard } from '@ecomesta/types';
 import { Button } from '@ecomesta/ui';
@@ -20,6 +22,7 @@ export function ProductCardAction({
   product: PublicProductCard;
   href: string;
 }) {
+  const { t } = useStorefrontI18n();
   const { addItem, lines } = useCart();
   const orderNow = useOrderNow();
 
@@ -69,9 +72,7 @@ export function ProductCardAction({
           disabled={!product.available}
           aria-label={`Add ${product.name} to cart`}
           onClick={() => addItem(line)}
-        >
-          Add to cart
-        </Button>
+        >{t.addToCart}</Button>
       )}
     </div>
   );

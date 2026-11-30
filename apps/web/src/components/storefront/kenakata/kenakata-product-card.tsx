@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { PublicProductCard } from '@ecomesta/types';
 import { productCardPrice } from '@/components/product-card';
 import { lineKey, useCart } from '@/lib/cart';
+import { useStorefrontI18n } from '@/lib/storefront-i18n-context';
 import { formatMoney } from '@/lib/money';
 import { withStoreParam } from '@/lib/theme';
 import { KIcon } from './icons';
@@ -26,6 +27,7 @@ const OUTLINE_BUTTON =
 
 /** Add to cart for a simple product; products with variants open the product page to pick one. */
 function CardAction({ product, href, storeSlug }: { product: PublicProductCard; href: string; storeSlug: string }) {
+  const { t } = useStorefrontI18n();
   const { addItem, lines } = useCart();
   if (product.hasVariants && product.available) {
     return (
@@ -48,7 +50,7 @@ function CardAction({ product, href, storeSlug }: { product: PublicProductCard; 
   if (lines.some((l) => lineKey(l) === lineKey(line))) {
     return (
       <Link href={withStoreParam('/cart', storeSlug)} className={`${OUTLINE_BUTTON} bg-[var(--color-ink)] text-white`}>
-        View cart
+        {t.viewCartBtn}
       </Link>
     );
   }
@@ -60,7 +62,7 @@ function CardAction({ product, href, storeSlug }: { product: PublicProductCard; 
       aria-label={`Add ${product.name} to cart`}
       className={OUTLINE_BUTTON}
     >
-      {product.available ? 'Add to cart' : 'Out of stock'}
+      {product.available ? t.addToCart : t.outOfStock}
     </button>
   );
 }
@@ -75,6 +77,7 @@ export function KenakataProductCard({
   /** Shown when the product has no discount (e.g. "New"). */
   badge?: string;
 }) {
+  const { numberLocale } = useStorefrontI18n();
   const href = withStoreParam(`/products/${product.slug}`, storeSlug);
   const off = kenakataDiscount(product);
   const price = productCardPrice(product);
@@ -103,7 +106,7 @@ export function KenakataProductCard({
         <p className="flex flex-wrap items-baseline gap-2">
           {price ? <span className="text-lg font-semibold text-[var(--color-ink)]">{price}</span> : null}
           {off ? (
-            <span className="text-sm text-[var(--color-muted)] line-through">{formatMoney(product.compareAtPrice!, product.currency)}</span>
+            <span className="text-sm text-[var(--color-muted)] line-through">{formatMoney(product.compareAtPrice!, product.currency, numberLocale)}</span>
           ) : null}
         </p>
       </div>

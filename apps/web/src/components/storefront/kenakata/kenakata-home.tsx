@@ -2,6 +2,11 @@ import Link from 'next/link';
 import { Fragment } from 'react';
 import type { PublicCategory, PublicProductCard, PublicStore, StoreThemeConfig, ThemeHomepageSection } from '@ecomesta/types';
 import { ContentSection, homeSections, sectionAnchor } from '@/components/storefront/content-sections';
+import {
+  storefrontCopy,
+  storefrontLocaleFromStore,
+  type StorefrontCopy,
+} from '@/lib/storefront-i18n';
 import { safeColor, withStoreParam } from '@/lib/theme';
 import { KIcon, type KenakataIconName } from './icons';
 import { KenakataProductCard } from './kenakata-product-card';
@@ -10,12 +15,14 @@ import { KK, kenakataDiscount } from './kenakata-utils';
 /** Soft tile colours from the design, used where a category has no picture. */
 const TILE_COLOURS = ['#e6efe9', '#f3e9dc', '#e4e9f2', '#f1e4e4', '#ede9f5', '#e9efd9'];
 
-const TRUST: { icon: KenakataIconName; title: string; text: string; tint: string }[] = [
-  { icon: 'cash', title: 'Cash on delivery', text: 'Pay when your order arrives', tint: 'color-mix(in srgb, var(--color-accent) 14%, white)' },
-  { icon: 'phone', title: 'Online payment', text: 'Where the store offers it', tint: '#f3e9dc' },
-  { icon: 'returns', title: 'Easy returns', text: 'On eligible items', tint: '#e4e9f2' },
-  { icon: 'shield', title: 'Genuine products', text: 'Checked before dispatch', tint: '#f1e4e4' },
-];
+function trustItems(t: StorefrontCopy): { icon: KenakataIconName; title: string; text: string; tint: string }[] {
+  return [
+    { icon: 'cash', title: t.cashOnDelivery, text: t.cashOnDeliveryShort, tint: 'color-mix(in srgb, var(--color-accent) 14%, white)' },
+    { icon: 'phone', title: t.onlinePayment, text: t.onlinePaymentHint, tint: '#f3e9dc' },
+    { icon: 'returns', title: t.easyReturns, text: t.easyReturnsHint, tint: '#e4e9f2' },
+    { icon: 'shield', title: t.genuineProducts, text: t.genuineProductsHint, tint: '#f1e4e4' },
+  ];
+}
 
 function SectionHeading({ id, title, link }: { id: string; title: string; link?: { href: string; label: string } }) {
   return (
@@ -83,6 +90,8 @@ export function KenakataHome({
   sections?: ThemeHomepageSection[];
   dealProduct?: PublicProductCard | null;
 }) {
+  const t = storefrontCopy(storefrontLocaleFromStore(store));
+  const TRUST = trustItems(t);
   const hero = config.hero ?? {};
   const branding = config.branding ?? {};
   const href = (path: string) => withStoreParam(path, storeSlug);
@@ -183,7 +192,7 @@ export function KenakataHome({
                   <span className="block font-[family-name:var(--font-display)] text-2xl font-bold leading-tight text-[var(--color-ink)] sm:text-3xl">
                     {card.title}
                   </span>
-                  <span className="block pt-2 font-semibold text-[var(--color-ink)]">Shop now →</span>
+                  <span className="block pt-2 font-semibold text-[var(--color-ink)]">{t.shopNow} →</span>
                 </span>
               </Link>
             ))}
@@ -193,7 +202,7 @@ export function KenakataHome({
     ) : null;
 
   const trustBlock = (
-    <section aria-label="Why shop with us" className="mx-auto grid max-w-7xl gap-4 px-4 pt-10 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">
+    <section aria-label={t.whyShopWithUs} className="mx-auto grid max-w-7xl gap-4 px-4 pt-10 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">
       {TRUST.map((item) => (
         <div key={item.title} className="flex items-center gap-4 rounded-2xl border border-[var(--color-border)] px-5 py-4">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--color-ink)]" style={{ backgroundColor: item.tint }}>

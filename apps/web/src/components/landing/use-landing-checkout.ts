@@ -12,6 +12,8 @@ import type {
 } from '@ecomesta/types';
 import { contactProof, rememberOrderContact } from '@/lib/order-contact';
 import { publicGet, publicPost, PublicApiError } from '@/lib/public-api';
+import type { StorefrontCopy } from '@/lib/storefront-i18n';
+import { useStorefrontI18n } from '@/lib/storefront-i18n-context';
 import { trackBeginCheckout, trackPurchase } from '@/lib/tracking';
 import { linePrice, useLanding } from './landing-context';
 
@@ -43,13 +45,13 @@ export function normalizeBdPhone(value: string): string {
 
 export const BD_PHONE = /^01[3-9]\d{8}$/;
 
-function choiceLabel(provider: string, method: string): { label: string; hint: string } {
-  if (provider === 'COD') return { label: 'ক্যাশ অন ডেলিভারি', hint: 'পণ্য হাতে পেয়ে টাকা দিন' };
-  if (provider === 'SSL_COMMERZ') return { label: 'অনলাইন পেমেন্ট', hint: 'SSLCommerz-এর মাধ্যমে' };
-  if (provider === 'STRIPE') return { label: 'কার্ড পেমেন্ট', hint: 'Visa / Mastercard' };
-  if (provider === 'TEST') return { label: 'টেস্ট পেমেন্ট', hint: 'শুধু পরীক্ষার জন্য' };
-  if (method === 'BANK_TRANSFER') return { label: 'ব্যাংক ট্রান্সফার', hint: 'অর্ডারের পর তথ্য জানানো হবে' };
-  return { label: 'অন্যভাবে পেমেন্ট', hint: 'অর্ডারের পর আমরা জানাবো' };
+function choiceLabel(t: StorefrontCopy, provider: string, method: string): { label: string; hint: string } {
+  if (provider === 'COD') return { label: t.codLabel, hint: t.codHint };
+  if (provider === 'SSL_COMMERZ') return { label: t.onlinePayLabel, hint: t.onlinePayHint };
+  if (provider === 'STRIPE') return { label: t.cardPayLabel, hint: t.cardPayHint };
+  if (provider === 'TEST') return { label: t.testPayLabel, hint: t.testPayHint };
+  if (method === 'BANK_TRANSFER') return { label: t.bankTransferLabel, hint: t.bankTransferHint };
+  return { label: t.otherPayLabel, hint: t.otherPayHint };
 }
 
 /**
@@ -59,6 +61,7 @@ function choiceLabel(provider: string, method: string): { label: string; hint: s
  */
 export function useLandingCheckout() {
   const { store, page, lines, productById, demo, currency, preview } = useLanding();
+  const { t } = useStorefrontI18n();
   const storeSlug = store.slug;
   const enabled = !demo;
 
@@ -90,7 +93,7 @@ export function useLandingCheckout() {
         setDistricts([...districtResult.data].sort((a, b) => a.name.localeCompare(b.name)));
       })
       .catch(() => {
-        if (!cancelled) setFormError('অর্ডার ফর্ম লোড হয়নি। পেজটি আবার খুলুন।');
+        if (!cancelled) setFormError(t.formLoadFailed);
       });
     return () => {
       cancelled = true;
@@ -150,7 +153,7 @@ export function useLandingCheckout() {
         .catch((err) => {
           if (cancelled) return;
           setQuote(null);
-          setQuoteError(err instanceof PublicApiError ? err.message : 'দাম হিসাব করা যায়নি। আবার চেষ্টা করুন।');
+          setQuoteError(err instanceof PublicApiError ? err.message : t.quoteFailed);
         })
         .finally(() => {
           if (!cancelled) setQuoteLoading(false);
@@ -177,15 +180,15 @@ export function useLandingCheckout() {
     for (const option of offline) {
       if (option.provider === 'COD' && !codAllowed) continue;
       if (!['COD', 'OTHER'].includes(option.provider)) continue;
-      choices.push({ key: `${option.provider}:${option.method}`, provider: option.provider as PublicCheckoutPaymentProvider, method: option.method as PublicCheckoutPaymentMethod, ...choiceLabel(option.provider, option.method) });
+      choices.push({ key: `${option.provider}:${option.method}`, provider: option.provider as PublicCheckoutPaymentProvider, method: option.method as PublicCheckoutPaymentMethod, ...choiceLabel(t, option.provider, option.method) });
     }
     for (const provider of ['SSL_COMMERZ', 'STRIPE', 'TEST'] as const) {
       if (providers?.online.some((p) => p.provider === provider)) {
-        choices.push({ key: `${provider}:CARD`, provider, method: 'CARD', ...choiceLabel(provider, 'CARD') });
+        choices.push({ key: `${provider}:CARD`, provider, method: 'CARD', ...choiceLabel(t, provider, 'CARD') });
       }
     }
     return choices;
-  }, [providers, selectedShipping]);
+  }, [providers, selectedShipping, t]);
 
   useEffect(() => {
     if (paymentChoices.length > 0 && !paymentChoices.some((c) => c.key === paymentKey)) setPaymentKey(paymentChoices[0]!.key);
@@ -210,28 +213,28 @@ export function useLandingCheckout() {
     const name = input.name.trim();
     const phone = normalizeBdPhone(input.phone);
     const address = input.address.trim();
-    if (lines.length === 0) errors.items = 'অন্তত একটি পণ্য বাছাই করুন';
-    if (name.length < 2) errors.name = 'আপনার নাম লিখুন';
-    if (!phone) errors.phone = 'মোবাইল নম্বর লিখুন';
-    else if (!BD_PHONE.test(phone)) errors.phone = 'সঠিক ১১ ডিজিটের নম্বর দিন (যেমন 01712345678)';
-    if (address.length < 6) errors.address = 'বাসা/রোড/এলাকাসহ পুরো ঠিকানা লিখুন';
-    if (!districtId) errors.district = 'জেলা বাছাই করুন';
-    if (!upazilaId) errors.upazila = 'থানা / উপজেলা বাছাই করুন';
+    if (lines.length === 0) errors.items = t.pickProduct;
+    if (name.length < 2) errors.name = t.enterName;
+    if (!phone) errors.phone = t.enterPhone;
+    else if (!BD_PHONE.test(phone)) errors.phone = t.invalidBdPhone;
+    if (address.length < 6) errors.address = t.enterFullAddress;
+    if (!districtId) errors.district = t.pickDistrict;
+    if (!upazilaId) errors.upazila = t.pickUpazila;
     if (Object.keys(errors).length > 0) return errors;
     if (demo) {
-      setFormError('এটি ডেমো পেজ। এডিটরে পণ্য বাছাই করলে অর্ডার নেওয়া যাবে।');
+      setFormError(t.demoPageNote);
       return {};
     }
     if (!quote || quoteLoading || quoteError || !shippingMethodId) {
       if (!shippingMethodId && quote && shippingMethods.length === 0) {
-        return { shipping: 'এই এলাকায় ডেলিভারি দেওয়া হয় না' };
+        return { shipping: t.noDeliveryArea };
       }
       // Button should stay disabled until ready; avoid treating wait as a failed submit.
       return {};
     }
     const choice = paymentChoices.find((c) => c.key === paymentKey);
     if (!choice) {
-      setFormError('এই দোকানে এখন পেমেন্টের কোনো উপায় চালু নেই। দোকানে যোগাযোগ করুন।');
+      setFormError(t.noPaymentStore);
       return {};
     }
 
@@ -296,9 +299,9 @@ export function useLandingCheckout() {
       setFormError(
         err instanceof PublicApiError
           ? err.code === 'CHECKOUT_TOTAL_CHANGED'
-            ? 'দাম পরিবর্তন হয়েছে। নতুন মোট দাম দেখে আবার অর্ডার করুন।'
+            ? t.priceChanged
             : err.message
-          : 'দুঃখিত, অর্ডার পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন অথবা আমাদের কল করুন।',
+          : t.orderFailed,
       );
       return {};
     } finally {

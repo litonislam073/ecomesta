@@ -2,22 +2,19 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import type { PublicStore, ThemeMenuItem } from '@ecomesta/types';
+import type { PublicStore } from '@ecomesta/types';
 import { Button } from '@ecomesta/ui';
 import { withHomeMenuItem } from '@ecomesta/utils';
 import { CartDrawer } from '@/components/cart-drawer';
 import { useStoreThemeConfig } from '@/components/storefront/theme-provider';
 import { useCart } from '@/lib/cart';
+import { defaultStorefrontMenu } from '@/lib/storefront-i18n';
+import { useStorefrontI18n } from '@/lib/storefront-i18n-context';
 import { withStoreParam } from '@/lib/theme';
-
-const DEFAULT_MENU: ThemeMenuItem[] = [
-  { label: 'Home', href: '/' },
-  { label: 'Products', href: '/products' },
-  { label: 'Track order', href: '/track-order' },
-];
 
 export function StorefrontHeader({ store }: { store: PublicStore }) {
   const { itemCount } = useCart();
+  const { t, locale } = useStorefrontI18n();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const storeSlug = searchParams.get('store') ?? store.slug;
@@ -27,7 +24,10 @@ export function StorefrontHeader({ store }: { store: PublicStore }) {
   const header = config.header ?? {};
   const brandName = branding.brandName?.trim() || store.name;
   const logoUrl = branding.logoUrl ?? store.logoUrl;
-  const menu = withHomeMenuItem(header.menuItems?.length ? header.menuItems : DEFAULT_MENU);
+  const menu = withHomeMenuItem(
+    header.menuItems?.length ? header.menuItems : defaultStorefrontMenu(locale, 'default'),
+    t.home,
+  );
   const showCart = header.showCart !== false;
   const layout = header.layout ?? 'classic';
 
@@ -75,7 +75,7 @@ export function StorefrontHeader({ store }: { store: PublicStore }) {
           {layout === 'minimal' ? null : (
             <nav
               className="hidden items-center gap-4 text-sm sm:flex"
-              aria-label="Primary"
+              aria-label={t.primaryNav}
             >
               {menu.map((item) => {
                 const active = pathname === item.href;
@@ -102,13 +102,13 @@ export function StorefrontHeader({ store }: { store: PublicStore }) {
                 href={withStoreParam('/products', storeSlug)}
                 className="hidden text-sm text-[var(--color-muted)] hover:text-[var(--color-ink)] sm:inline"
               >
-                Search
+                {t.searchProducts}
               </Link>
             ) : null}
             {showCart ? (
               <Link href={withStoreParam('/cart', storeSlug)}>
-                <Button variant="secondary" aria-label={`Cart, ${itemCount} items`}>
-                  Cart ({itemCount})
+                <Button variant="secondary" aria-label={t.cartAria(itemCount)}>
+                  {t.cart} ({itemCount})
                 </Button>
               </Link>
             ) : null}

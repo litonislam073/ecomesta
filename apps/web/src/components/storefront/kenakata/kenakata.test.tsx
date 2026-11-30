@@ -41,11 +41,15 @@ const store = {
   name: 'Alpha Shop',
   description: null,
   currency: 'BDT',
+  language: 'en',
+  locale: 'en-BD',
   logoUrl: null,
   faviconUrl: null,
   contact: { email: 'hi@alpha.test', phone: '01711000000', address: 'Dhaka' },
   payments: { offline: ['COD'], online: ['SSL_COMMERZ'] },
 } as unknown as PublicStore;
+
+const banglaStore = { ...store, language: 'bn', locale: 'bn-BD' } as unknown as PublicStore;
 
 const category = (overrides: Partial<PublicCategory> = {}) =>
   ({ id: 'c1', name: 'Kitchen', slug: 'kitchen', imageUrl: null, description: null, parentId: null, ...overrides }) as PublicCategory;
@@ -292,12 +296,38 @@ describe('Kenakata shop and cart', () => {
       }),
     );
     render(withCart(<KenakataCart />));
-    expect(await screen.findByRole('heading', { name: 'Shopping cart' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Your cart' })).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Ceramic Mug' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Increase quantity of Ceramic Mug' }));
     expect(screen.getByRole('link', { name: 'Proceed to checkout' })).toHaveAttribute('href', '/checkout?store=alpha');
     await user.click(screen.getByRole('button', { name: 'Remove' }));
     expect(await screen.findByText('Your cart is empty')).toBeInTheDocument();
+  });
+});
+
+describe('Kenakata Bangla storefront language', () => {
+  it('shows Bangla chrome and product actions when the store language is bn', async () => {
+    const user = userEvent.setup();
+    const product = {
+      ...card({ name: 'Cotton panjabi', price: '1850.00', hasVariants: false }),
+      description: null,
+      variants: [],
+    } as unknown as PublicProductDetail;
+    const theme = {
+      theme: { id: 't', slug: 'kenakata', name: 'Kenakata' },
+      publishedAt: null,
+      configuration: {},
+    } as unknown as PublicStoreTheme;
+
+    render(
+      <StorefrontProviders store={banglaStore} theme={theme}>
+        <KenakataProductView product={product} storeSlug="alpha" related={[]} />
+      </StorefrontProviders>,
+    );
+    expect(screen.getAllByRole('link', { name: /অর্ডার ট্র্যাক/ }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /কার্টে যোগ করুন/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /কার্টে যোগ করুন/ }));
+    expect(screen.getByRole('link', { name: /কার্টে আছে/ })).toBeInTheDocument();
   });
 });
 

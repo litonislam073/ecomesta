@@ -6,6 +6,7 @@ import { KenakataCart } from '@/components/storefront/kenakata/kenakata-cart';
 import { useStoreThemeSlug } from '@/components/storefront/theme-provider';
 import { type CartLine, useCart } from '@/lib/cart';
 import { formatMoney, multiplyMoney } from '@/lib/money';
+import { useStorefrontI18n } from '@/lib/storefront-i18n-context';
 import { useStoreQuery } from '@/lib/use-order-now';
 
 function ImageIcon({ className = '' }: { className?: string }) {
@@ -63,13 +64,14 @@ export default function CartPage() {
 function DefaultCart() {
   const { hydrated, lines, currency, itemCount, subtotal, setQuantity, removeItem, clear, lineKey } =
     useCart();
+  const { t, numberLocale } = useStorefrontI18n();
   const storeQ = encodeURIComponent(useStoreQuery());
 
   if (!hydrated) {
     return (
       <div className="mx-auto max-w-6xl">
-        <h1 className="font-[family-name:var(--font-display)] text-4xl tracking-tight">Your cart</h1>
-        <p className="mt-6 text-[var(--color-muted)]">Loading your cart…</p>
+        <h1 className="font-[family-name:var(--font-display)] text-4xl tracking-tight">{t.yourCart}</h1>
+        <p className="mt-6 text-[var(--color-muted)]">{t.loadingCart}</p>
       </div>
     );
   }
@@ -77,20 +79,20 @@ function DefaultCart() {
   if (lines.length === 0) {
     return (
       <div className="mx-auto max-w-6xl">
-        <h1 className="font-[family-name:var(--font-display)] text-4xl tracking-tight">Your cart</h1>
+        <h1 className="font-[family-name:var(--font-display)] text-4xl tracking-tight">{t.yourCart}</h1>
         <div className="mt-8 flex flex-col items-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-16 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--color-bg)] text-[var(--color-accent)]">
             <BagIcon className="h-8 w-8" />
           </div>
-          <h2 className="mt-5 text-xl font-semibold">Your cart is empty</h2>
+          <h2 className="mt-5 text-xl font-semibold">{t.emptyCartTitle}</h2>
           <p className="mt-2 max-w-sm text-sm text-[var(--color-muted)]">
-            Looks like you haven’t added anything yet. Browse the store and find something you like.
+            {t.emptyCartHint}
           </p>
           <Link
             href={`/products?store=${storeQ}`}
             className="mt-6 inline-flex items-center justify-center rounded-md bg-[var(--color-accent)] px-5 py-2.5 text-sm font-medium text-white hover:bg-[var(--color-accent-hover)]"
           >
-            Start shopping
+            {t.startShopping}
           </Link>
         </div>
       </div>
@@ -101,21 +103,21 @@ function DefaultCart() {
     <div className="mx-auto max-w-6xl">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-[family-name:var(--font-display)] text-4xl tracking-tight">Your cart</h1>
+          <h1 className="font-[family-name:var(--font-display)] text-4xl tracking-tight">{t.yourCart}</h1>
           <p className="mt-1 text-sm text-[var(--color-muted)]">
-            {itemCount} {itemCount === 1 ? 'item' : 'items'}
+            {itemCount} {itemCount === 1 ? t.cartItem : t.cartItems}
           </p>
         </div>
         <Link
           href={`/products?store=${storeQ}`}
           className="text-sm font-medium text-[var(--color-accent)] hover:underline"
         >
-          ← Continue shopping
+          {t.continueShoppingArrow}
         </Link>
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-        <section aria-label="Cart items" className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+        <section aria-label={t.cartItemsAria} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]">
           <ul className="divide-y divide-[var(--color-border)]">
             {lines.map((line) => {
               const key = lineKey(line);
@@ -136,11 +138,11 @@ function DefaultCart() {
                           <p className="mt-0.5 text-sm text-[var(--color-muted)]">{line.variantName}</p>
                         ) : null}
                         <p className="mt-1 text-sm text-[var(--color-muted)]">
-                          {formatMoney(line.unitPrice, currency)} each
+                          {formatMoney(line.unitPrice, currency, numberLocale)} {t.each}
                         </p>
                       </div>
                       <p className="shrink-0 font-semibold">
-                        {formatMoney(multiplyMoney(line.unitPrice, line.quantity), currency)}
+                        {formatMoney(multiplyMoney(line.unitPrice, line.quantity), currency, numberLocale)}
                       </p>
                     </div>
 
@@ -148,18 +150,18 @@ function DefaultCart() {
                       <div className="inline-flex items-center rounded-full border border-[var(--color-border)]">
                         <button
                           type="button"
-                          aria-label="Decrease quantity"
+                          aria-label={t.decreaseQty}
                           className="flex h-9 w-9 items-center justify-center rounded-l-full text-lg hover:bg-[var(--color-bg)]"
                           onClick={() => setQuantity(key, line.quantity - 1)}
                         >
                           −
                         </button>
-                        <span className="w-9 text-center text-sm font-medium" aria-label="Quantity">
+                        <span className="w-9 text-center text-sm font-medium" aria-label={t.quantity}>
                           {line.quantity}
                         </span>
                         <button
                           type="button"
-                          aria-label="Increase quantity"
+                          aria-label={t.increaseQty}
                           className="flex h-9 w-9 items-center justify-center rounded-r-full text-lg hover:bg-[var(--color-bg)]"
                           onClick={() => setQuantity(key, line.quantity + 1)}
                         >
@@ -173,7 +175,7 @@ function DefaultCart() {
                         onClick={() => removeItem(key)}
                       >
                         <TrashIcon className="h-4 w-4" />
-                        Remove
+                        {t.remove}
                       </button>
                     </div>
                   </div>
@@ -187,40 +189,40 @@ function DefaultCart() {
               className="text-sm text-[var(--color-muted)] hover:text-[var(--color-danger)]"
               onClick={clear}
             >
-              Clear cart
+              {t.clearCart}
             </button>
           </div>
         </section>
 
         <aside
-          aria-label="Order summary"
+          aria-label={t.orderSummary}
           className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 lg:sticky lg:top-6"
         >
-          <h2 className="text-lg font-semibold">Order summary</h2>
+          <h2 className="text-lg font-semibold">{t.orderSummary}</h2>
           <dl className="mt-4 space-y-3 text-sm">
             <div className="flex justify-between">
               <dt className="text-[var(--color-muted)]">
-                Subtotal ({itemCount} {itemCount === 1 ? 'item' : 'items'})
+                {t.subtotal} ({itemCount} {itemCount === 1 ? t.cartItem : t.cartItems})
               </dt>
-              <dd className="font-medium">{formatMoney(subtotal, currency)}</dd>
+              <dd className="font-medium">{formatMoney(subtotal, currency, numberLocale)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-[var(--color-muted)]">Shipping</dt>
-              <dd className="text-[var(--color-muted)]">Calculated at checkout</dd>
+              <dt className="text-[var(--color-muted)]">{t.shipping}</dt>
+              <dd className="text-[var(--color-muted)]">{t.shippingAtCheckout}</dd>
             </div>
           </dl>
           <div className="mt-4 flex items-baseline justify-between border-t border-[var(--color-border)] pt-4">
-            <span className="font-semibold">Estimated total</span>
-            <span className="text-xl font-semibold">{formatMoney(subtotal, currency)}</span>
+            <span className="font-semibold">{t.estimatedTotal}</span>
+            <span className="text-xl font-semibold">{formatMoney(subtotal, currency, numberLocale)}</span>
           </div>
           <Link
             href={`/checkout?store=${storeQ}`}
             className="mt-5 flex w-full items-center justify-center rounded-md bg-[var(--color-accent)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--color-accent-hover)]"
           >
-            Proceed to checkout
+            {t.proceedCheckout}
           </Link>
           <p className="mt-3 text-center text-xs text-[var(--color-muted)]">
-            Final prices, shipping and stock are confirmed at checkout.
+            {t.finalPricesNote}
           </p>
         </aside>
       </div>

@@ -6,6 +6,7 @@ import type { PublicProductCard, PublicProductDetail } from '@ecomesta/types';
 import { RichTextContent } from '@ecomesta/ui';
 import { lineKey, useCart } from '@/lib/cart';
 import { formatMoney, multiplyMoney } from '@/lib/money';
+import { useStorefrontI18n } from '@/lib/storefront-i18n-context';
 import { withStoreParam } from '@/lib/theme';
 import { useOrderNow } from '@/lib/use-order-now';
 import { KIcon } from './icons';
@@ -29,6 +30,7 @@ export function KenakataProductView({
   related: PublicProductCard[];
 }) {
   const { addItem, lines } = useCart();
+  const { t, numberLocale } = useStorefrontI18n();
   const orderNow = useOrderNow();
   const [photo, setPhoto] = useState(0);
   const [variantId, setVariantId] = useState(product.variants.find((v) => v.available)?.id ?? product.variants[0]?.id ?? '');
@@ -136,8 +138,8 @@ export function KenakataProductView({
           </div>
 
           <p className="flex items-baseline gap-3">
-            <span className="text-3xl font-semibold text-[var(--color-ink)]">{formatMoney(price, product.currency)}</span>
-            {off && was ? <span className="text-lg text-[var(--color-muted)] line-through">{formatMoney(was, product.currency)}</span> : null}
+            <span className="text-3xl font-semibold text-[var(--color-ink)]">{formatMoney(price, product.currency, numberLocale)}</span>
+            {off && was ? <span className="text-lg text-[var(--color-muted)] line-through">{formatMoney(was, product.currency, numberLocale)}</span> : null}
           </p>
 
           {product.shortDescription ? <p className="text-[var(--color-ink)]/80">{product.shortDescription}</p> : null}
@@ -182,18 +184,18 @@ export function KenakataProductView({
             <div className="flex h-[52px] items-center rounded-full border-[1.5px] border-[var(--color-border)] px-1.5">
               <button
                 type="button"
-                aria-label="Decrease quantity"
+                aria-label={t.decreaseQty}
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 className="h-11 w-11 rounded-full text-2xl hover:bg-[var(--color-surface)]"
               >
                 −
               </button>
-              <span className="min-w-[32px] text-center font-semibold" aria-live="polite" aria-label="Quantity">
+              <span className="min-w-[32px] text-center font-semibold" aria-live="polite" aria-label={t.quantity}>
                 {quantity}
               </span>
               <button
                 type="button"
-                aria-label="Increase quantity"
+                aria-label={t.increaseQty}
                 onClick={() => setQuantity((q) => Math.min(99, q + 1))}
                 className="h-11 w-11 rounded-full text-2xl hover:bg-[var(--color-surface)]"
               >
@@ -205,7 +207,7 @@ export function KenakataProductView({
                 href={withStoreParam('/cart', storeSlug)}
                 className="flex h-[52px] flex-1 basis-[220px] items-center justify-center rounded-full bg-[var(--color-accent)] font-semibold text-white hover:bg-[var(--color-accent-hover)]"
               >
-                In your cart — view cart
+                {t.inYourCart}
               </Link>
             ) : (
               <button
@@ -217,7 +219,7 @@ export function KenakataProductView({
                 }}
                 className="h-[52px] flex-1 basis-[220px] rounded-full bg-[var(--color-accent)] font-semibold text-white hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Add to cart · {formatMoney(multiplyMoney(price, quantity), product.currency)}
+                {t.addToCartWithPrice(formatMoney(multiplyMoney(price, quantity), product.currency, numberLocale))}
               </button>
             )}
           </div>
@@ -230,7 +232,7 @@ export function KenakataProductView({
             }}
             className="h-[52px] rounded-full border-[1.5px] border-[var(--color-ink)] font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-ink)] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Buy now
+            {t.buyNow}
           </button>
           {error ? (
             <p role="alert" className="text-sm text-[var(--color-danger)]">
@@ -241,15 +243,15 @@ export function KenakataProductView({
           <ul className="flex flex-col gap-3.5 rounded-2xl border border-[var(--color-border)] p-5 text-[var(--color-ink)]">
             <li className="flex items-center gap-3">
               <KIcon name="cash" />
-              Cash on delivery available
+              {t.cashOnDeliveryAvailable}
             </li>
             <li className="flex items-center gap-3">
               <KIcon name="phone" />
-              Online payment where the store offers it
+              {t.onlinePaymentWhereOffered}
             </li>
             <li className="flex items-center gap-3">
               <KIcon name="returns" />
-              Easy return on eligible items
+              {t.easyReturnEligible}
             </li>
           </ul>
         </div>
