@@ -7,7 +7,7 @@ import {
   storefrontLocaleFromStore,
   type StorefrontCopy,
 } from '@/lib/storefront-i18n';
-import { safeColor, withStoreParam } from '@/lib/theme';
+import { meaningfulCopy, overlayTextColor, safeColor, withStoreParam } from '@/lib/theme';
 import { KIcon, type KenakataIconName } from './icons';
 import { KenakataProductCard } from './kenakata-product-card';
 import { KK, kenakataDiscount } from './kenakata-utils';
@@ -96,6 +96,19 @@ export function KenakataHome({
   const branding = config.branding ?? {};
   const href = (path: string) => withStoreParam(path, storeSlug);
   const allProducts = href('/products');
+  const heroOnPhoto = Boolean(hero.imageUrl);
+  const heroHeadline =
+    meaningfulCopy(hero.headline) || meaningfulCopy(branding.brandName) || store.name;
+  const heroSubheadline = meaningfulCopy(hero.subheadline) || meaningfulCopy(store.description);
+  const heroHeadingColor = heroOnPhoto
+    ? overlayTextColor(hero.headingColor, '#ffffff')
+    : safeColor(hero.headingColor);
+  const heroBodyColor = heroOnPhoto
+    ? overlayTextColor(hero.textColor, 'rgba(255,255,255,0.9)')
+    : safeColor(hero.textColor);
+  const heroEyebrowColor = heroOnPhoto
+    ? overlayTextColor(hero.eyebrowColor, KK.sun)
+    : safeColor(hero.eyebrowColor);
   // A category without its own picture shows one of its products until the merchant adds one.
   const productPhoto = (categoryId: string) =>
     products.find((p) => p.images.length > 0 && p.categories.some((c) => c.id === categoryId))?.images[0]?.url ?? null;
@@ -143,20 +156,20 @@ export function KenakataHome({
           )}
           <div className="relative flex max-w-xl flex-col gap-3 p-6 sm:gap-4 sm:p-9 lg:p-10">
             {branding.tagline?.trim() ? (
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] sm:text-sm" style={{ color: safeColor(hero.eyebrowColor) }}>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] sm:text-sm" style={{ color: heroEyebrowColor }}>
                 {branding.tagline.trim()}
               </p>
             ) : null}
             <h1
               id="kk-hero"
               className="font-[family-name:var(--font-display)] text-2xl font-bold leading-[1.15] tracking-tight sm:text-3xl lg:text-4xl"
-              style={{ color: safeColor(hero.headingColor) }}
+              style={{ color: heroHeadingColor }}
             >
-              {hero.headline?.trim() || branding.brandName?.trim() || store.name}
+              {heroHeadline}
             </h1>
-            {hero.subheadline?.trim() || store.description ? (
-              <p className="text-sm text-white/90 sm:text-base" style={{ color: safeColor(hero.textColor) }}>
-                {hero.subheadline?.trim() || store.description}
+            {heroSubheadline ? (
+              <p className="text-sm text-white/90 sm:text-base" style={{ color: heroBodyColor }}>
+                {heroSubheadline}
               </p>
             ) : null}
             <div className="flex flex-wrap gap-3 pt-1">

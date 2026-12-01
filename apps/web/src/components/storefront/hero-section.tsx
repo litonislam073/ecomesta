@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { StoreThemeConfig } from '@ecomesta/types';
-import { safeColor, withStoreParam } from '@/lib/theme';
+import { meaningfulCopy, overlayTextColor, safeColor, withStoreParam } from '@/lib/theme';
 
 export function HeroSection({
   config,
@@ -18,17 +18,21 @@ export function HeroSection({
     return null;
   }
 
-  const headline = hero.headline?.trim() || fallbackHeadline;
+  const headline = meaningfulCopy(hero.headline) || fallbackHeadline;
   const subheadline =
-    hero.subheadline?.trim() ||
-    fallbackSubheadline ||
+    meaningfulCopy(hero.subheadline) ||
+    meaningfulCopy(fallbackSubheadline) ||
     'Browse products and add them to your cart.';
   const ctaLabel = hero.ctaLabel?.trim() || 'Shop products';
   const ctaHref = hero.ctaHref?.trim() || '/products';
   const alignment = hero.alignment ?? 'left';
   const onImage = Boolean(hero.imageUrl);
-  const headingColor = safeColor(hero.headingColor);
-  const textColor = safeColor(hero.textColor);
+  const headingColor = onImage
+    ? overlayTextColor(hero.headingColor, '#ffffff')
+    : safeColor(hero.headingColor);
+  const textColor = onImage
+    ? overlayTextColor(hero.textColor, '#f1f5f9')
+    : safeColor(hero.textColor);
 
   const alignmentClass =
     alignment === 'center'
@@ -71,7 +75,7 @@ export function HeroSection({
         <h1
           className="font-[family-name:var(--font-display)] text-4xl tracking-tight md:text-5xl"
           style={{
-            color: headingColor ?? (onImage ? '#ffffff' : undefined),
+            color: headingColor,
             letterSpacing: 'var(--theme-heading-tracking, normal)',
           }}
         >
@@ -79,7 +83,7 @@ export function HeroSection({
         </h1>
         <p
           className="mt-4 max-w-xl text-lg text-[var(--color-muted)]"
-          style={{ color: textColor ?? (onImage ? '#f1f5f9' : undefined) }}
+          style={{ color: textColor }}
         >
           {subheadline}
         </p>
