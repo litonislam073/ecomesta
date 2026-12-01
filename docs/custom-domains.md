@@ -176,3 +176,25 @@ sudo /opt/ecomesta/scripts/provision-custom-domain-shared-host.sh shop.example.c
 | `apps/web/src/lib/domain-routing.test.ts` | Host normalize, resolve, middleware cookies, hostname-wins `?store=` |
 | `apps/web/src/lib/store-resolver.test.ts` | Cookie/header priority over `?store=`, canonical SEO helpers |
 | `apps/admin/.../stores/stores.test.tsx` | Domains on detail; token never rendered |
+
+## Shared-host deploy safety (merchant custom domains)
+
+Merchant *.conf files under infrastructure/nginx/custom-domains/ are **not in git**.
+A naive sync --delete from git archive removes them and the storefront returns **503**
+until the edge is re-provisioned.
+
+Always deploy Contabo/shared-host with:
+
+```bash
+# on the laptop: git archive --prefix=ecomesta/ -o ecomesta-src-<sha>.tgz <sha>
+# scp tarball + scripts/vps-shared-host-deploy.sh to the VPS, then:
+bash /tmp/vps-shared-host-deploy.sh <sha> <YYYYMMDD-sha>
+```
+
+That script:
+
+1. Preserves existing custom-domains/*.conf across sync
+2. Requires docker-compose.shared-host.yml to mount that directory into nginx
+3. Recreates nginx, then runs scripts/sync-custom-domains-shared-host.sh
+4. **Fails the deploy** if any ACTIVE CUSTOM_DOMAIN still returns 502/503
+

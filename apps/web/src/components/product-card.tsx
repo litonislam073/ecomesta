@@ -49,8 +49,8 @@ export function ProductCard({
         )}
       </Link>
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <h3 className="font-semibold text-[var(--color-ink)]">
-          <Link href={href} className="hover:text-[var(--color-accent)]">
+        <h3 className="min-w-0 font-semibold text-[var(--color-ink)]">
+          <Link href={href} className="block truncate hover:text-[var(--color-accent)]" title={product.name}>
             {product.name}
           </Link>
         </h3>

@@ -123,12 +123,17 @@ export function KenakataHome({
         aria-labelledby="kk-hero"
         className="mx-auto flex max-w-7xl flex-wrap gap-6 px-4 pt-6 sm:px-8 sm:pt-8"
       >
-        <div className="relative flex min-h-[380px] min-w-0 flex-[999_1_560px] items-center overflow-hidden rounded-3xl bg-[var(--color-accent)] text-white lg:min-h-[420px]">
+        <div className="relative flex min-h-[260px] min-w-0 flex-[999_1_520px] items-center overflow-hidden rounded-3xl bg-[var(--color-accent)] text-white sm:min-h-[300px] lg:min-h-[340px]">
           {hero.imageUrl ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={hero.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-black/45" aria-hidden="true" />
+              <img
+                src={hero.imageUrl}
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover object-[center_30%]"
+              />
+              {/* Dark scrim so both CTAs stay readable on busy product photos. */}
+              <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/55 to-black/30" aria-hidden="true" />
             </>
           ) : (
             <>
@@ -136,7 +141,7 @@ export function KenakataHome({
               <div aria-hidden="true" className="absolute -bottom-32 right-16 hidden h-[300px] w-[300px] rounded-full md:block" style={{ backgroundColor: KK.sun }} />
             </>
           )}
-          <div className="relative flex max-w-xl flex-col gap-5 p-8 sm:p-12 lg:p-14">
+          <div className="relative flex max-w-xl flex-col gap-3 p-6 sm:gap-4 sm:p-9 lg:p-10">
             {branding.tagline?.trim() ? (
               <p className="text-xs font-semibold uppercase tracking-[0.14em] sm:text-sm" style={{ color: safeColor(hero.eyebrowColor) }}>
                 {branding.tagline.trim()}
@@ -144,56 +149,68 @@ export function KenakataHome({
             ) : null}
             <h1
               id="kk-hero"
-              className="font-[family-name:var(--font-display)] text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl"
+              className="font-[family-name:var(--font-display)] text-2xl font-bold leading-[1.15] tracking-tight sm:text-3xl lg:text-4xl"
               style={{ color: safeColor(hero.headingColor) }}
             >
               {hero.headline?.trim() || branding.brandName?.trim() || store.name}
             </h1>
             {hero.subheadline?.trim() || store.description ? (
-              <p className="text-lg text-white/85" style={{ color: safeColor(hero.textColor) }}>
+              <p className="text-sm text-white/90 sm:text-base" style={{ color: safeColor(hero.textColor) }}>
                 {hero.subheadline?.trim() || store.description}
               </p>
             ) : null}
-            <div className="flex flex-wrap gap-3 pt-2">
+            <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 href={href(hero.ctaHref || '/products')}
-                className="inline-flex h-14 items-center rounded-full px-8 font-semibold text-[var(--color-ink)] hover:brightness-95"
+                className="inline-flex h-11 items-center rounded-full px-6 text-sm font-semibold text-[var(--color-ink)] hover:brightness-95 sm:h-12 sm:px-7"
                 style={{ backgroundColor: KK.sun }}
               >
-                {hero.ctaLabel?.trim() || 'Shop now'}
+                {hero.ctaLabel?.trim() || t.shopNow}
               </Link>
               <Link
                 href={allProducts}
-                className="inline-flex h-14 items-center rounded-full border-[1.5px] border-white px-8 font-semibold text-white hover:bg-white/10"
+                className="inline-flex h-11 items-center rounded-full border border-white/40 bg-white px-6 text-sm font-semibold text-[var(--color-ink)] shadow-sm hover:bg-white/95 sm:h-12 sm:px-7"
               >
-                Browse all products
+                {t.browseAllProducts}
               </Link>
             </div>
           </div>
         </div>
         {sideCards.length > 0 ? (
-          <div className="flex min-w-0 flex-1 basis-[320px] flex-col gap-6">
+          <div className="flex min-w-0 flex-1 basis-[280px] flex-col gap-4">
             {sideCards.map((card, index) => (
               <Link
                 key={card.key}
                 href={card.href}
                 data-theme-section="hero"
-                className="relative flex min-h-[180px] flex-1 flex-col justify-between overflow-hidden rounded-3xl p-7 hover:brightness-[0.98]"
+                className="relative flex min-h-[132px] flex-1 items-stretch overflow-hidden rounded-3xl hover:brightness-[0.98] sm:min-h-[148px]"
                 style={{ backgroundColor: TILE_COLOURS[(index + 1) % TILE_COLOURS.length] }}
               >
-                {card.imageUrl ? (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={card.imageUrl} alt="" className="absolute inset-y-0 right-0 h-full w-[45%] object-cover" />
-                  </>
-                ) : null}
-                <span className="relative text-sm font-medium text-[var(--color-muted)]">{card.label}</span>
-                <span className={`relative ${card.imageUrl ? 'max-w-[52%]' : ''}`}>
-                  <span className="block font-[family-name:var(--font-display)] text-2xl font-bold leading-tight text-[var(--color-ink)] sm:text-3xl">
-                    {card.title}
+                <span className={`relative z-[1] flex min-w-0 flex-1 flex-col justify-between gap-2 p-4 sm:p-5 ${card.imageUrl ? 'max-w-[55%] pr-1' : ''}`}>
+                  {card.label ? (
+                    <span className="truncate text-[11px] font-medium uppercase tracking-wide text-[var(--color-muted)] sm:text-xs">
+                      {card.label}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 block font-[family-name:var(--font-display)] text-[15px] font-semibold leading-snug text-[var(--color-ink)] sm:text-base">
+                      {card.title}
+                    </span>
+                    <span className="mt-1.5 block text-xs font-semibold text-[var(--color-ink)]/80 sm:text-sm">{t.shopNow} →</span>
                   </span>
-                  <span className="block pt-2 font-semibold text-[var(--color-ink)]">{t.shopNow} →</span>
                 </span>
+                {card.imageUrl ? (
+                  <span className="relative ml-auto w-[45%] shrink-0 self-stretch overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={card.imageUrl}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover object-center"
+                    />
+                  </span>
+                ) : null}
               </Link>
             ))}
           </div>

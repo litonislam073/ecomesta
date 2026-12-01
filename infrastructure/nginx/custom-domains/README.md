@@ -15,3 +15,9 @@ Manual templates (files ending in `.example` are not loaded):
 
 `*.conf` files here are VPS-local and gitignored. Until a domain has a server
 block, unmatched Host headers hit the catch-all and are refused.
+
+**Deploy warning:** never `rsync --delete` this directory from a git archive
+without preserving live `*.conf` files first. Wiping them takes merchant custom
+domains offline (503). Use `scripts/vps-shared-host-deploy.sh`, which preserves
+confs, remounts nginx, runs `sync-custom-domains-shared-host.sh`, and fails the
+deploy if any ACTIVE custom domain still returns 502/503.
