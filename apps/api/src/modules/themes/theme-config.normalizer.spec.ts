@@ -246,6 +246,37 @@ describe('hero offer badge', () => {
   });
 });
 
+describe('hero slider slides (Kenakata)', () => {
+  it('keeps up to five slides; empty fields are left out', () => {
+    const out = normalizeThemeConfiguration({
+      hero: {
+        slides: [
+          { headline: 'Eid offer', subheadline: 'Up to 40% off', ctaLabel: 'Shop', ctaHref: '/products', imageUrl: '/eid.jpg' },
+          { headline: 'New in' },
+          {},
+        ],
+      },
+    });
+    expect(out.hero?.slides).toEqual([
+      { headline: 'Eid offer', subheadline: 'Up to 40% off', ctaLabel: 'Shop', ctaHref: '/products', imageUrl: '/eid.jpg' },
+      { headline: 'New in' },
+      {},
+    ]);
+  });
+
+  it('keeps a slide interval between 2 and 30 seconds', () => {
+    expect(normalizeThemeConfiguration({ hero: { slideIntervalSeconds: 4 } }).hero?.slideIntervalSeconds).toBe(4);
+    expect(normalizeThemeConfiguration({ hero: { slideIntervalSeconds: 2.6 } }).hero?.slideIntervalSeconds).toBe(3);
+    expect(() => normalizeThemeConfiguration({ hero: { slideIntervalSeconds: 1 } })).toThrow(/between 2 and 30/);
+    expect(() => normalizeThemeConfiguration({ hero: { slideIntervalSeconds: 31 } })).toThrow(/between 2 and 30/);
+  });
+
+  it('rejects more than five slides and unsafe links', () => {
+    expect(() => normalizeThemeConfiguration({ hero: { slides: [{}, {}, {}, {}, {}, {}] } })).toThrow(/at most 5/);
+    expect(() => normalizeThemeConfiguration({ hero: { slides: [{ ctaHref: 'javascript:alert(1)' }] } })).toThrow(/http or https/);
+  });
+});
+
 describe('hero side cards (Kenakata)', () => {
   it('keeps up to two cards with text, picture and link; empty fields are left out', () => {
     const out = normalizeThemeConfiguration({

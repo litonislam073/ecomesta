@@ -40,6 +40,77 @@ const BADGE_MODES: {
 
 const NEW_CARD = { label: "", title: "New card", imageUrl: "", href: "/products" };
 
+/** Kenakata hero slider: extra banners that rotate with the main one. */
+function HeroSlidesFields({
+  storeId,
+  value,
+  onChange,
+  disabled,
+}: {
+  storeId: string | null;
+  value: Hero;
+  onChange: (patch: Hero) => void;
+  disabled?: boolean;
+}) {
+  const slides = value.slides ?? [];
+  const setSlide = (index: number, patch: Partial<(typeof slides)[number]>) =>
+    onChange({ ...value, slides: slides.map((slide, i) => (i === index ? { ...slide, ...patch } : slide)) });
+  return (
+    <fieldset className="space-y-4 rounded-md border border-[var(--color-border)] p-3">
+      <legend className="px-1 text-sm font-medium text-[var(--color-ink)]">Hero slider</legend>
+      <p className="text-xs text-[var(--color-muted)]">
+        Add up to 5 extra banners. They rotate with the hero above. Leave a field empty to reuse the hero&apos;s own text, button or picture.
+      </p>
+      <NumberField
+        label="Slide every (seconds)"
+        hint="How long each banner stays before the next one. 2 to 30. Leave empty for 6 seconds."
+        min={2}
+        max={30}
+        step={1}
+        value={value.slideIntervalSeconds}
+        disabled={disabled}
+        onChange={(slideIntervalSeconds) => onChange({ ...value, slideIntervalSeconds })}
+      />
+      {slides.map((slide, index) => (
+        <div key={index} className="space-y-3 rounded-md bg-[var(--color-bg)] p-3" role="group" aria-label={`Slide ${index + 2}`}>
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted)]">Slide {index + 2}</p>
+          <TextField label="Headline" placeholder="Eid mega offer" value={slide.headline ?? ""} disabled={disabled} onChange={(headline) => setSlide(index, { headline })} />
+          <TextAreaField label="Subheadline" placeholder="Up to 40% off selected products" value={slide.subheadline ?? ""} disabled={disabled} onChange={(subheadline) => setSlide(index, { subheadline })} />
+          <TextField label="Button label" placeholder="Shop now" value={slide.ctaLabel ?? ""} disabled={disabled} onChange={(ctaLabel) => setSlide(index, { ctaLabel })} />
+          <TextField label="Button link" hint="https URL or path starting with /" value={slide.ctaHref ?? ""} disabled={disabled} onChange={(ctaHref) => setSlide(index, { ctaHref })} />
+          <ImageField
+            label={`Slide ${index + 2} picture`}
+            purpose="background"
+            previewShape="wide"
+            storeId={storeId}
+            value={slide.imageUrl ?? ""}
+            disabled={disabled}
+            onChange={(imageUrl) => setSlide(index, { imageUrl })}
+          />
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => onChange({ ...value, slides: slides.filter((_, i) => i !== index) })}
+            className="text-xs font-semibold text-[var(--color-danger)] hover:underline"
+          >
+            Remove slide {index + 2}
+          </button>
+        </div>
+      ))}
+      {slides.length < 5 ? (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => onChange({ ...value, slides: [...slides, {}] })}
+          className="text-sm font-semibold text-[var(--color-accent)] hover:underline"
+        >
+          + Add a slide
+        </button>
+      ) : null}
+    </fieldset>
+  );
+}
+
 /** Kenakata's two picture cards beside the hero: text, link and picture for each. */
 function SideCardsFields({
   storeId,
@@ -278,7 +349,10 @@ export function HeroSection({
           onChange={(overlayOpacity) => onChange({ ...value, overlayOpacity })}
         />
         {themeSlug === "kenakata" ? (
-          <SideCardsFields storeId={storeId} value={value} onChange={onChange} disabled={disabled} />
+          <>
+            <HeroSlidesFields storeId={storeId} value={value} onChange={onChange} disabled={disabled} />
+            <SideCardsFields storeId={storeId} value={value} onChange={onChange} disabled={disabled} />
+          </>
         ) : null}
         {themeSlug === "shopease" ? (
           <OfferBadgeFields

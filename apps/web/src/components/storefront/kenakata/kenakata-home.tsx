@@ -8,6 +8,7 @@ import {
   type StorefrontCopy,
 } from '@/lib/storefront-i18n';
 import { meaningfulCopy, overlayTextColor, safeColor, withStoreParam } from '@/lib/theme';
+import { KenakataHero, type HeroSlideView } from './kenakata-hero';
 import { KIcon, type KenakataIconName } from './icons';
 import { KenakataProductCard } from './kenakata-product-card';
 import { KK, kenakataDiscount } from './kenakata-utils';
@@ -109,6 +110,41 @@ export function KenakataHome({
   const heroEyebrowColor = heroOnPhoto
     ? overlayTextColor(hero.eyebrowColor, KK.sun)
     : safeColor(hero.eyebrowColor);
+  // Slider: the hero itself is always slide 1; merchant slides (if any) follow.
+  const heroSlides: HeroSlideView[] = [
+    {
+      key: 'hero',
+      eyebrow: branding.tagline?.trim() || null,
+      eyebrowColor: heroEyebrowColor,
+      headline: heroHeadline,
+      headlineColor: heroHeadingColor,
+      subheadline: heroSubheadline,
+      bodyColor: heroBodyColor,
+      imageUrl: hero.imageUrl || null,
+      ctaLabel: hero.ctaLabel?.trim() || t.shopNow,
+      ctaHref: href(hero.ctaHref || '/products'),
+      secondaryLabel: t.browseAllProducts,
+      secondaryHref: allProducts,
+    },
+    ...(hero.slides ?? []).map((slide, index) => {
+      const imageUrl = slide.imageUrl || hero.imageUrl || null;
+      const onPhoto = Boolean(imageUrl);
+      return {
+        key: `slide-${index}`,
+        eyebrow: branding.tagline?.trim() || null,
+        eyebrowColor: onPhoto ? overlayTextColor(hero.eyebrowColor, KK.sun) : safeColor(hero.eyebrowColor),
+        headline: meaningfulCopy(slide.headline) || heroHeadline,
+        headlineColor: onPhoto ? overlayTextColor(hero.headingColor, '#ffffff') : safeColor(hero.headingColor),
+        subheadline: meaningfulCopy(slide.subheadline) || heroSubheadline,
+        bodyColor: onPhoto ? overlayTextColor(hero.textColor, 'rgba(255,255,255,0.9)') : safeColor(hero.textColor),
+        imageUrl,
+        ctaLabel: slide.ctaLabel?.trim() || hero.ctaLabel?.trim() || t.shopNow,
+        ctaHref: href(slide.ctaHref || hero.ctaHref || '/products'),
+        secondaryLabel: t.browseAllProducts,
+        secondaryHref: allProducts,
+      };
+    }),
+  ];
   // A category without its own picture shows one of its products until the merchant adds one.
   const productPhoto = (categoryId: string) =>
     products.find((p) => p.images.length > 0 && p.categories.some((c) => c.id === categoryId))?.images[0]?.url ?? null;
@@ -136,59 +172,7 @@ export function KenakataHome({
         aria-labelledby="kk-hero"
         className="mx-auto flex max-w-7xl flex-wrap gap-6 px-4 pt-6 sm:px-8 sm:pt-8"
       >
-        <div className="relative flex min-h-[260px] min-w-0 flex-[999_1_520px] items-center overflow-hidden rounded-3xl bg-[var(--color-accent)] text-white sm:min-h-[300px] lg:min-h-[340px]">
-          {hero.imageUrl ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={hero.imageUrl}
-                alt=""
-                className="absolute inset-0 h-full w-full object-cover object-[center_30%]"
-              />
-              {/* Dark scrim so both CTAs stay readable on busy product photos. */}
-              <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/55 to-black/30" aria-hidden="true" />
-            </>
-          ) : (
-            <>
-              <div aria-hidden="true" className="absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-white/10" />
-              <div aria-hidden="true" className="absolute -bottom-32 right-16 hidden h-[300px] w-[300px] rounded-full md:block" style={{ backgroundColor: KK.sun }} />
-            </>
-          )}
-          <div className="relative flex max-w-xl flex-col gap-3 p-6 sm:gap-4 sm:p-9 lg:p-10">
-            {branding.tagline?.trim() ? (
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] sm:text-sm" style={{ color: heroEyebrowColor }}>
-                {branding.tagline.trim()}
-              </p>
-            ) : null}
-            <h1
-              id="kk-hero"
-              className="font-[family-name:var(--font-display)] text-2xl font-bold leading-[1.15] tracking-tight sm:text-3xl lg:text-4xl"
-              style={{ color: heroHeadingColor }}
-            >
-              {heroHeadline}
-            </h1>
-            {heroSubheadline ? (
-              <p className="text-sm text-white/90 sm:text-base" style={{ color: heroBodyColor }}>
-                {heroSubheadline}
-              </p>
-            ) : null}
-            <div className="flex flex-wrap gap-3 pt-1">
-              <Link
-                href={href(hero.ctaHref || '/products')}
-                className="inline-flex h-11 items-center rounded-full px-6 text-sm font-semibold text-[var(--color-ink)] hover:brightness-95 sm:h-12 sm:px-7"
-                style={{ backgroundColor: KK.sun }}
-              >
-                {hero.ctaLabel?.trim() || t.shopNow}
-              </Link>
-              <Link
-                href={allProducts}
-                className="inline-flex h-11 items-center rounded-full border border-white/40 bg-white px-6 text-sm font-semibold text-[var(--color-ink)] shadow-sm hover:bg-white/95 sm:h-12 sm:px-7"
-              >
-                {t.browseAllProducts}
-              </Link>
-            </div>
-          </div>
-        </div>
+        <KenakataHero slides={heroSlides} intervalSeconds={hero.slideIntervalSeconds} />
         {sideCards.length > 0 ? (
           <div className="flex min-w-0 flex-1 basis-[280px] flex-col gap-4">
             {sideCards.map((card, index) => (

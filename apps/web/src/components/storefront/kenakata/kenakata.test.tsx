@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { OffsetPageMeta, PublicCategory, PublicProductCard, PublicProductDetail, PublicStore, PublicStoreTheme } from '@ecomesta/types';
 import { CartProvider, useCart } from '@/lib/cart';
@@ -115,6 +115,44 @@ describe('Kenakata homepage', () => {
       ),
     );
   }
+
+  it('moves to the next slide after the seconds the merchant set', () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        withCart(
+          <KenakataHome
+            store={store}
+            storeSlug="alpha"
+            config={{
+              hero: {
+                headline: 'First banner',
+                slideIntervalSeconds: 3,
+                slides: [{ headline: 'Second banner' }],
+              },
+            }}
+            products={[]}
+            categories={categories}
+            showCategories={false}
+            showProducts={false}
+          />,
+        ),
+      );
+      const hero = document.querySelector('[data-hero-slides]')!;
+      expect(hero).toHaveAttribute('data-hero-interval', '3000');
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('First banner');
+      act(() => {
+        vi.advanceTimersByTime(2999);
+      });
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('First banner');
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Second banner');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it('renders the hero, trust strip, categories, deals and new arrivals with the merchant’s text', () => {
     renderHome([

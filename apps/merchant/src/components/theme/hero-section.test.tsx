@@ -30,6 +30,35 @@ const demo: Hero = {
   ],
 };
 
+describe('Hero → slider (Kenakata)', () => {
+  it('adds and removes slides, never more than five', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Harness initial={demo} themeSlug="kenakata" onChange={onChange} />);
+    await user.click(screen.getByRole('button', { name: '+ Add a slide' }));
+    expect((onChange.mock.calls.at(-1)![0] as Hero).slides).toHaveLength(1);
+    const slide = screen.getByRole('group', { name: 'Slide 2' });
+    await user.type(within(slide).getByLabelText(/^Headline/), 'Eid offer');
+    expect((onChange.mock.calls.at(-1)![0] as Hero).slides?.[0]).toMatchObject({ headline: 'Eid offer' });
+    await user.click(screen.getByRole('button', { name: 'Remove slide 2' }));
+    expect((onChange.mock.calls.at(-1)![0] as Hero).slides).toHaveLength(0);
+  });
+
+  it('lets the merchant choose how many seconds each slide stays', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Harness initial={demo} themeSlug="kenakata" onChange={onChange} />);
+    const field = screen.getByLabelText(/^Slide every/);
+    await user.type(field, '8');
+    expect((onChange.mock.calls.at(-1)![0] as Hero).slideIntervalSeconds).toBe(8);
+  });
+
+  it('is only offered for Kenakata', () => {
+    render(<Harness initial={demo} themeSlug="shopease" onChange={vi.fn()} />);
+    expect(screen.queryByText('Hero slider')).toBeNull();
+  });
+});
+
 describe('Hero → side cards (Kenakata)', () => {
   it('edits each card’s text, link and picture; the demo picture can be replaced', async () => {
     const user = userEvent.setup();

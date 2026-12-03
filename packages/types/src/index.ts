@@ -1575,6 +1575,18 @@ export interface ThemeHeroCard {
   href?: string;
 }
 
+/**
+ * One slide of the Kenakata hero slider. Every field is optional: an empty one
+ * falls back to the hero's own headline, subheadline, button and picture.
+ */
+export interface ThemeHeroSlide {
+  headline?: string;
+  subheadline?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+  imageUrl?: string;
+}
+
 /** Closed config schema — unknown keys are stripped by the API on write. */
 export interface StoreThemeConfig {
   branding?: {
@@ -1628,6 +1640,10 @@ export interface StoreThemeConfig {
     badgeBottom?: string;
     /** Cards beside the hero (Kenakata), at most 2; unset = the store's first categories. */
     cards?: ThemeHeroCard[];
+    /** Extra hero slides (Kenakata). Unset or empty = the single banner above. */
+    slides?: ThemeHeroSlide[];
+    /** Seconds each Kenakata slide stays on screen. Unset = 6. Allowed range is 2–30. */
+    slideIntervalSeconds?: number;
     /** Hero text colours (hex); empty = the theme's own. Small line above the headline. */
     eyebrowColor?: string;
     /** Headline colour. */
