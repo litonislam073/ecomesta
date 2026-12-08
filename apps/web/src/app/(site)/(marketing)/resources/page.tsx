@@ -3,8 +3,10 @@ import { FadeUp } from '@/components/animations/fade';
 import { StaggerContainer } from '@/components/animations/stagger';
 import { StaggerItem } from '@/components/animations/stagger-item';
 import { Container, SectionHeader } from '@/components/marketing/ui';
-import { BLOG_POSTS } from '@/lib/marketing/content/blog';
+import { fetchPublishedBlogPosts } from '@/lib/marketing/blog-api';
 import { breadcrumbJsonLd, buildMetadata } from '@/lib/marketing/seo';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = buildMetadata({
   path: '/resources',
@@ -51,7 +53,8 @@ const SETUP_GUIDES = [
   },
 ];
 
-export default function ResourcesPage() {
+export default async function ResourcesPage() {
+  const posts = await fetchPublishedBlogPosts('en');
   return (
     <>
       <JsonLd data={breadcrumbJsonLd(CRUMBS)} />
@@ -81,7 +84,7 @@ export default function ResourcesPage() {
             <SectionHeader id="from-the-blog" title="From the blog" />
           </FadeUp>
           <StaggerContainer as="ul" className="mt-6 grid gap-4 md:grid-cols-3">
-            {BLOG_POSTS.map((post) => (
+            {posts.map((post) => (
               <StaggerItem as="li" key={post.slug}>
                 <LinkCard href={`/blog/${post.slug}`} title={post.title} description={post.description} />
               </StaggerItem>

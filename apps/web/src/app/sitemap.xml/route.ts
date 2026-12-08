@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   if (requestIsMarketingHost(request.headers)) {
-    return new Response(marketingSitemapXml(), {
+    return new Response(await marketingSitemapXml(), {
       headers: {
         'Content-Type': 'application/xml; charset=utf-8',
         'Cache-Control': 'public, max-age=3600',

@@ -1,16 +1,16 @@
 import { ImageResponse } from 'next/og';
 import { COVER_HEIGHT, COVER_WIDTH, blogCoverDataUri } from '@/lib/marketing/blog-covers';
-import { blogPosts } from '@/lib/marketing/content';
+import { fetchPublishedBlogPost } from '@/lib/marketing/blog-api';
 
-export const dynamic = 'force-static';
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return blogPosts().map((post) => ({ slug: post.slug }));
-}
+export const dynamic = 'force-dynamic';
 
 /** Share image of a blog post: its cover illustration with the Ecomesta Blog label. */
-export function GET(_request: Request, { params }: { params: { slug: string } }) {
+export async function GET(_request: Request, { params }: { params: { slug: string } }) {
+  const post = await fetchPublishedBlogPost(params.slug, 'en');
+  if (!post) {
+    return new Response('Not found', { status: 404 });
+  }
+
   return new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', position: 'relative' }}>

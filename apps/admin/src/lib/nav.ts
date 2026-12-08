@@ -36,6 +36,7 @@ export const ADMIN_NAV: NavSection[] = [
   {
     title: 'Platform',
     items: [
+      { href: '/dashboard/blog', label: 'Blog' },
       { href: '/dashboard/support-chats', label: 'Support chats' },
       { href: '/dashboard/email', label: 'Email' },
     ],

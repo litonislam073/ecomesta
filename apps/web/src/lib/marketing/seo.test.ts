@@ -1,6 +1,6 @@
 // @vitest-environment node
 import type { Metadata } from 'next';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const SITE = 'https://ecomesta.com';
 
@@ -58,10 +58,74 @@ describe('marketing SEO', () => {
 
     const blogPost = await import('@/app/(site)/(marketing)/blog/[slug]/page');
     const { BLOG_POSTS } = await import('@/lib/marketing/content/blog');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const slugMatch = url.match(/\/public\/blog-posts\/([^?]+)/);
+        if (slugMatch) {
+          const slug = decodeURIComponent(slugMatch[1] ?? '');
+          const post = BLOG_POSTS.find((item) => item.slug === slug);
+          if (!post) {
+            return new Response(JSON.stringify({ message: 'Not found' }), { status: 404 });
+          }
+          return new Response(
+            JSON.stringify({
+              success: true,
+              data: {
+                id: `static-${post.slug}`,
+                slug: post.slug,
+                status: 'PUBLISHED',
+                category: post.category,
+                readingMinutes: post.readingMinutes,
+                title: post.title,
+                description: post.description,
+                intro: post.intro,
+                sections: post.sections,
+                related: post.related,
+                coverImageUrl: null,
+                publishedTime: post.publishedTime,
+                modifiedTime: post.modifiedTime,
+                locale: 'en',
+                createdAt: `${post.publishedTime}T00:00:00.000Z`,
+                updatedAt: `${post.modifiedTime}T00:00:00.000Z`,
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              items: BLOG_POSTS.map((post) => ({
+                id: `static-${post.slug}`,
+                slug: post.slug,
+                status: 'PUBLISHED',
+                category: post.category,
+                readingMinutes: post.readingMinutes,
+                title: post.title,
+                description: post.description,
+                intro: post.intro,
+                sections: post.sections,
+                related: post.related,
+                coverImageUrl: null,
+                publishedTime: post.publishedTime,
+                modifiedTime: post.modifiedTime,
+                locale: 'en',
+                createdAt: `${post.publishedTime}T00:00:00.000Z`,
+                updatedAt: `${post.modifiedTime}T00:00:00.000Z`,
+              })),
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }),
+    );
     for (const post of BLOG_POSTS) {
       pages.push({
         path: `/blog/${post.slug}`,
-        metadata: blogPost.generateMetadata({ params: { slug: post.slug } }),
+        metadata: await blogPost.generateMetadata({ params: { slug: post.slug } }),
       });
     }
   });
@@ -120,8 +184,21 @@ describe('marketing SEO', () => {
 });
 
 describe('robots.txt and sitemap.xml', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ success: true, data: { items: [] } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+  });
+
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   function get(host: string) {
@@ -163,7 +240,7 @@ describe('robots.txt and sitemap.xml', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
     const { marketingSitemapXml } = await import('@/lib/marketing/seo-files');
     const { indexableMarketingPaths } = await import('@/lib/marketing/content');
-    const xml = marketingSitemapXml();
+    const xml = await marketingSitemapXml();
 
     expect(
       xml.startsWith(

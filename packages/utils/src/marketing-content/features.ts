@@ -858,7 +858,7 @@ export const FEATURE_PAGES: ContentPage[] = [
       {
         href: '/domains',
         label: 'Buy a domain',
-        description: 'Search and buy a domain with bKash or Nagad, then we connect it for you.',
+        description: 'Search and buy a domain on your plan — pay Ecomesta with bKash or Nagad — then we connect it for you.',
       },
       {
         href: '/features/store-customization',

@@ -33,6 +33,13 @@ const nextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
+  // Dev bundles with full source maps are huge here (main-app.js ~6 MB) and the
+  // browser runtime crashes while parsing them ("Cannot read properties of
+  // undefined (reading 'call')"). Devtools still work, just without original sources.
+  webpack: (config, { dev }) => {
+    if (dev) config.devtool = false;
+    return config;
+  },
   images: {
     formats: ['image/avif', 'image/webp'],
   },

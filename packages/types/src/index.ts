@@ -2109,6 +2109,60 @@ export interface StoreAnalyticsDay {
   visitors: number | null;
 }
 
+/** Platform marketing blog post status (admin CMS). */
+export type MarketingBlogPostStatus = 'DRAFT' | 'PUBLISHED';
+
+/** Legacy section shape (still accepted on read; converted to blocks). */
+export interface MarketingBlogSection {
+  heading: string;
+  paragraphs?: string[];
+  bullets?: string[];
+  flow?: string[];
+}
+
+export type MarketingBlogBlock =
+  | { type: 'paragraph'; text: string }
+  | { type: 'heading'; level: 2 | 3; text: string }
+  | { type: 'bullets'; items: string[] }
+  | { type: 'numbered'; items: string[] }
+  | { type: 'quote'; text: string; cite?: string }
+  | { type: 'tip'; text: string }
+  | { type: 'image'; url: string; alt: string; caption?: string }
+  | { type: 'youtube'; url: string }
+  | { type: 'flow'; items: string[] };
+
+export interface MarketingBlogRelatedLink {
+  href: string;
+  label: string;
+}
+
+/** Admin + public shape for a marketing blog post (locale already applied for public). */
+export interface MarketingBlogPost {
+  id: string;
+  slug: string;
+  status: MarketingBlogPostStatus;
+  category: string;
+  readingMinutes: number;
+  title: string;
+  description: string;
+  intro: string;
+  /** Ordered article body (stored in DB `sections` Json column). */
+  blocks: MarketingBlogBlock[];
+  /** @deprecated Prefer `blocks`. Kept briefly for older clients. */
+  sections?: MarketingBlogSection[];
+  related: MarketingBlogRelatedLink[];
+  authorName: string;
+  tags: string[];
+  coverImageUrl: string | null;
+  publishedTime: string | null;
+  modifiedTime: string;
+  locale: 'en' | 'bn';
+  /** True when Bangla was served from cache or freshly translated. */
+  translated?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface StoreAnalytics {
   /** Full analytics (Growth, Business); otherwise a 30-day sales overview. */
   full: boolean;

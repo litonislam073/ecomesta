@@ -26,8 +26,15 @@ export interface BlogPost {
   modifiedTime: string;
   readingMinutes: number;
   intro: string;
+  /** Legacy static seed shape; CMS posts use `blocks` instead. */
   sections: ContentSection[];
+  /** Ordered CMS body when loaded from the public API. */
+  blocks?: import('@ecomesta/types').MarketingBlogBlock[];
   related: { href: string; label: string }[];
+  authorName?: string;
+  tags?: string[];
+  /** Optional CMS cover URL; falls back to SVG illustration when absent. */
+  coverImageUrl?: string | null;
 }
 
 export const BLOG_POSTS: BlogPost[] = [
@@ -452,7 +459,7 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: 'reduce-cod-returns-bangladesh',
     title: 'How to Reduce Cash on Delivery Returns in Bangladesh',
     description:
-      'Practical ways Bangladeshi online sellers can cut COD cancellations and return-to-origin parcels: confirm orders, clear product pages, smart delivery rules and better packing.',
+      'Cut COD cancellations and return-to-origin in Bangladesh: confirm orders, clear product pages, smart delivery rules and better packing.',
     category: 'store-growth',
     publishedTime: '2026-11-02',
     modifiedTime: '2026-11-02',
@@ -617,6 +624,106 @@ export const BLOG_POSTS: BlogPost[] = [
       { href: '/features/custom-domain', label: 'Custom domain feature' },
       { href: '/blog/how-to-start-online-business-bangladesh', label: 'Start an online business in Bangladesh' },
       { href: '/shopify-alternative-bangladesh', label: 'Ecomesta vs Shopify' },
+    ],
+  },
+  {
+    slug: 'customize-online-store-theme-bangladesh',
+    title: 'How to Customize Your Online Store Theme in Bangladesh',
+    description:
+      'Customize your Bangladesh store theme: brand colours, fonts, a clear hero or slider, homepage sections, then publish after a mobile check.',
+    category: 'store-growth',
+    publishedTime: '2026-12-07',
+    modifiedTime: '2026-12-07',
+    readingMinutes: 9,
+    intro:
+      'A clean theme does not sell the product by itself — but a messy one loses the sale before the customer reads the price. Bangladeshi buyers often open your link from Facebook or Messenger on a phone. This guide shows how to customise an online store theme so the first screen looks like a real shop: brand, offer, products and a clear next step.',
+    sections: [
+      {
+        heading: '1. Why theme and branding matter',
+        paragraphs: [
+          'Customers decide in seconds whether a store feels safe. Matching colours, a readable logo and a homepage that loads without clutter signal that you are a proper business — not a random Messenger seller. Theme work is not decoration; it is trust and clarity on every visit.',
+        ],
+        bullets: [
+          'Same colours and fonts on ads, packaging and the store feel like one brand',
+          'A clear hero tells people what you sell before they scroll',
+          'Mobile layout matters more than desktop — most of your traffic is phones',
+        ],
+      },
+      {
+        heading: '2. Pick a theme that fits what you sell',
+        paragraphs: [
+          'Start with a theme built for product catalogues, not a blank page. Fashion and lifestyle stores often need a wide photo hero and category tiles. Electronics and daily essentials need strong product cards and a deals section. On Ecomesta you can try a theme in the editor, then publish only when you are ready — visitors keep seeing the live theme until then.',
+        ],
+        bullets: [
+          'Photo-heavy catalogues: wide hero, side cards, new arrivals',
+          'Small focused shops: simple layout, larger type, fewer sections',
+          'Do not switch themes every week — pick one and refine it',
+        ],
+      },
+      {
+        heading: '3. Set logo, colours and fonts first',
+        paragraphs: [
+          'Before rewriting headlines, lock the brand basics. Upload a square logo that stays clear at small sizes. Choose a primary colour for buttons and a background that keeps text readable. Prefer a Bangla-friendly body font if your store language is Bangla, so product names and buttons do not look broken.',
+        ],
+        flow: [
+          'Open Theme → Customize',
+          'Set logo and favicon',
+          'Pick primary, accent and background colours',
+          'Choose heading and body fonts',
+          'Save draft and check the phone preview',
+        ],
+      },
+      {
+        heading: '4. Build a hero people understand in three seconds',
+        paragraphs: [
+          'The hero is the first strip on the homepage. Write one short headline (what you sell or the main offer), one supporting line (delivery or payment reassurance), and one button that goes somewhere useful — usually All products or a campaign collection. If you use a photo background, keep the text light so it stays readable on the image.',
+        ],
+        bullets: [
+          'Headline: one idea, not a paragraph',
+          'Button: Shop now / See products — link to /products or a category',
+          'Optional second button: browse all products for people who want the full catalogue',
+          'Optional slider: extra banners for Eid, flash sale or new arrivals — keep each slide short',
+        ],
+      },
+      {
+        heading: '5. Arrange homepage sections with one job each',
+        paragraphs: [
+          'After the hero, show categories, a deal or featured products, then new arrivals. Hide sections you are not ready to fill — an empty “Deals of the day” block looks unfinished. Product titles should stay short on cards; long names get cut with an ellipsis so the grid stays tidy.',
+        ],
+        bullets: [
+          'Shop by category — helps phones jump to the right aisle',
+          'Deal of the day — one clear offer, not ten competing badges',
+          'New arrivals — keep photos consistent (same background style if you can)',
+          'Footer — track-order link, contact and payment icons customers expect',
+        ],
+      },
+      {
+        heading: '6. Check mobile, then publish',
+        paragraphs: [
+          'Use the editor preview on phone width before you publish. Tap every hero button, open a product, and confirm prices and Bangla or English labels look right. Save draft while you experiment; Publish only when the preview matches what you want live. Unpublished edits do not change what customers already see.',
+        ],
+      },
+      {
+        heading: 'Common mistakes',
+        bullets: [
+          'Dark headline colour on a dark photo — text disappears',
+          'Five competing banners with no clear offer',
+          'Leaving demo side-card pictures after launch',
+          'Publishing without checking the phone layout',
+          'Changing theme mid-campaign so ad links land on a different look',
+        ],
+      },
+      {
+        heading: 'How Ecomesta helps',
+        paragraphs: [
+          'Ecomesta’s theme editor lets you switch themes, edit hero and homepage sections, set brand colours and fonts, and preview desktop or phone before you publish. Themes such as Kenakata support a hero slider with a merchant-set interval so seasonal banners rotate without rebuilding the store. Your live storefront only updates when you publish the draft.',
+        ],
+      },
+    ],
+    related: [
+      { href: '/features/store-customization', label: 'Store customization' },
+      { href: '/blog/facebook-page-to-online-store', label: 'Facebook page to online store' },
+      { href: '/blog/connect-custom-domain-online-store-bangladesh', label: 'Connect your own domain' },
     ],
   },
 ];

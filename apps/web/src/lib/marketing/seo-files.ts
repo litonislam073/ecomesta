@@ -5,7 +5,8 @@ import {
   trustProxyEnabled,
 } from '@/lib/domain-routing';
 import { BLOG_POSTS } from '@/lib/marketing/content/blog';
-import { CONTENT_UPDATED, indexableMarketingPaths } from '@/lib/marketing/content';
+import { CONTENT_UPDATED, indexableMarketingPathsWithBlog } from '@/lib/marketing/content';
+import { fetchPublishedBlogSitemapEntries } from '@/lib/marketing/blog-api';
 import { apiBaseUrl } from '@/lib/public-api';
 import { hasBanglaVersion, toBanglaPath, toEnglishPath } from '@ecomesta/ui/marketing';
 import { languageAlternates } from '@/lib/marketing/seo';
@@ -91,11 +92,16 @@ export function sitemapHints(path: string): { priority: string; changeFrequency:
   return { priority: '0.8', changeFrequency: 'monthly' };
 }
 
-export function marketingSitemapXml(): string {
+export async function marketingSitemapXml(): Promise<string> {
+  const fromApi = await fetchPublishedBlogSitemapEntries();
+  const blogEntries =
+    fromApi.length > 0
+      ? fromApi
+      : BLOG_POSTS.map((post) => ({ slug: post.slug, modifiedTime: post.modifiedTime }));
   const blogDates = new Map(
-    BLOG_POSTS.map((post) => [`/blog/${post.slug}`, post.modifiedTime]),
+    blogEntries.map((post) => [`/blog/${post.slug}`, post.modifiedTime]),
   );
-  const english = indexableMarketingPaths();
+  const english = indexableMarketingPathsWithBlog(blogEntries.map((post) => post.slug));
   const paths = [...english, ...english.filter(hasBanglaVersion).map(toBanglaPath)];
   const urls = paths.map((path) => {
     const { priority, changeFrequency } = sitemapHints(toEnglishPath(path) ?? path);

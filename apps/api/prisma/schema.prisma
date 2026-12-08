@@ -1862,3 +1862,42 @@ model RegisteredDomain {
   @@index([expiresAt])
   @@map("registered_domains")
 }
+
+enum MarketingBlogPostStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// Platform marketing blog on ecomesta.com. English is the source of truth;
+/// Bangla fields are a cached auto-translation keyed by bnSourceHash.
+model MarketingBlogPost {
+  id              String                   @id @default(uuid()) @db.Uuid
+  slug            String                   @unique @db.VarChar(120)
+  status          MarketingBlogPostStatus  @default(DRAFT)
+  category        String                   @db.VarChar(64)
+  readingMinutes  Int                      @default(5) @map("reading_minutes")
+  title           String                   @db.VarChar(160)
+  description     String                   @db.VarChar(320)
+  intro           String                   @db.Text
+  /// Ordered content blocks (or legacy section objects until rewritten).
+  sections        Json
+  related         Json                     @default("[]")
+  authorName      String                   @default("Ecomesta Team") @map("author_name") @db.VarChar(120)
+  tags            Json                     @default("[]")
+  coverImageUrl   String?                  @map("cover_image_url") @db.VarChar(500)
+  publishedAt     DateTime?                @map("published_at") @db.Date
+  modifiedAt      DateTime                 @default(now()) @map("modified_at") @db.Date
+  bnTitle         String?                  @map("bn_title") @db.VarChar(160)
+  bnDescription   String?                  @map("bn_description") @db.VarChar(320)
+  bnIntro         String?                  @map("bn_intro") @db.Text
+  bnSections      Json?                    @map("bn_sections")
+  bnRelated       Json?                    @map("bn_related")
+  bnTranslatedAt  DateTime?                @map("bn_translated_at")
+  bnSourceHash    String?                  @map("bn_source_hash") @db.VarChar(64)
+  createdAt       DateTime                 @default(now()) @map("created_at")
+  updatedAt       DateTime                 @updatedAt @map("updated_at")
+
+  @@index([status, publishedAt])
+  @@index([category])
+  @@map("marketing_blog_posts")
+}

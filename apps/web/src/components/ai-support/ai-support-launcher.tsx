@@ -1,14 +1,19 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { isAiSupportHost } from '@/lib/ai-support';
 
-// The chat panel is only downloaded when a visitor shows interest in it.
-const AiSupportPanel = dynamic(() => import('./ai-support-panel').then((mod) => mod.AiSupportPanel), {
-  ssr: false,
-  loading: () => null,
-});
+type PanelProps = { open: boolean; onClose: () => void };
+
+/**
+ * Loaded on demand, and only after the visitor shows interest. Kept as a plain
+ * dynamic import (not next/dynamic) on purpose: this launcher is pulled into the
+ * storefront bundle too, and a next/dynamic() here makes the storefront page
+ * crash in dev with "Cannot read properties of undefined (reading 'call')".
+ */
+function loadPanel(): Promise<{ AiSupportPanel: ComponentType<PanelProps> }> {
+  return import('./ai-support-panel');
+}
 
 export function ChatIcon({ className = '' }: { className?: string }) {
   return (
@@ -30,8 +35,13 @@ export function ChatIcon({ className = '' }: { className?: string }) {
 export function AiSupportLauncher() {
   const [allowed, setAllowed] = useState(false);
   const [open, setOpen] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [Panel, setPanel] = useState<ComponentType<PanelProps> | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+
+  const load = useCallback(() => {
+    if (Panel) return;
+    void loadPanel().then((mod) => setPanel(() => mod.AiSupportPanel));
+  }, [Panel]);
 
   useEffect(() => {
     setAllowed(isAiSupportHost(window.location.hostname));
@@ -52,10 +62,10 @@ export function AiSupportLauncher() {
           type="button"
           aria-label="Chat with us"
           aria-haspopup="dialog"
-          onMouseEnter={() => setLoaded(true)}
-          onFocus={() => setLoaded(true)}
+          onMouseEnter={load}
+          onFocus={load}
           onClick={() => {
-            setLoaded(true);
+            load();
             setOpen(true);
           }}
           className="fixed bottom-4 right-4 z-[60] inline-flex h-12 items-center gap-2 rounded-full bg-[var(--brand-navy)] pl-3 pr-4 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(2,40,87,0.35)] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-navy)] sm:bottom-6 sm:right-6"
@@ -66,7 +76,7 @@ export function AiSupportLauncher() {
           Chat with us
         </button>
       )}
-      {loaded ? <AiSupportPanel open={open} onClose={close} /> : null}
+      {Panel ? <Panel open={open} onClose={close} /> : null}
     </div>
   );
 }

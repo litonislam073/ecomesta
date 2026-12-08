@@ -21,7 +21,13 @@ import { FAQ_GROUPS, type FaqGroup } from './faq.js';
 export * from './types.js';
 export * from './faq.js';
 export { BLOG_CATEGORIES, formatPostDate, blogCategoryName, type BlogCategory, type BlogPost } from './blog.js';
+export {
+  coerceBlogBlocks,
+  flattenBlogBlocks,
+  sectionsToBlocks,
+} from './blog-blocks.js';
 export { FEATURE_PAGES, PAYMENT_PAGES, SHIPPING_PAGES, SOLUTION_PAGES, BLOG_POSTS };
+export { BLOG_POSTS_BN, BLOG_CATEGORIES_BN };
 
 const PAGES_BY_HUB: Record<ContentHub, ContentPage[]> = {
   features: FEATURE_PAGES,
@@ -97,6 +103,13 @@ export function indexableMarketingPaths(): string[] {
   );
   const blogPaths = BLOG_POSTS.map((post) => `/blog/${post.slug}`);
   return [...staticPaths, ...contentPaths, ...blogPaths];
+}
+
+/** Indexable marketing paths with an explicit published-blog slug list (CMS). */
+export function indexableMarketingPathsWithBlog(slugs: string[]): string[] {
+  const withoutBlog = indexableMarketingPaths().filter((path) => !path.startsWith('/blog/'));
+  const blogPaths = slugs.map((slug) => `/blog/${slug}`);
+  return [...withoutBlog, ...blogPaths];
 }
 
 /** "17 October 2026" in English, "১৭ অক্টোবর ২০২৬" in Bangla. */

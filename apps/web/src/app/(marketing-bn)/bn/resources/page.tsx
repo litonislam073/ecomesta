@@ -4,8 +4,10 @@ import { FadeUp } from '@/components/animations/fade';
 import { StaggerContainer } from '@/components/animations/stagger';
 import { StaggerItem } from '@/components/animations/stagger-item';
 import { Container, SectionHeader } from '@/components/marketing/ui';
-import { blogPosts } from '@/lib/marketing/content';
+import { fetchPublishedBlogPosts } from '@/lib/marketing/blog-api';
 import { breadcrumbJsonLd, buildMetadata } from '@/lib/marketing/seo';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = buildMetadata({
   path: '/bn/resources',
@@ -28,7 +30,8 @@ const SETUP_GUIDES = [
   { href: '/bn/features/coupons', title: 'কুপন কোড বানানো', description: 'ছাড়ের ধরন আর যে নিয়ম ঠিক করতে পারেন।' },
 ];
 
-export default function BanglaResourcesPage() {
+export default async function BanglaResourcesPage() {
+  const posts = await fetchPublishedBlogPosts('bn');
   return (
     <>
       <JsonLd data={breadcrumbJsonLd(CRUMBS)} />
@@ -59,7 +62,7 @@ export default function BanglaResourcesPage() {
             <SectionHeader id="from-the-blog" title="ব্লগ থেকে" />
           </FadeUp>
           <StaggerContainer as="ul" className="mt-6 grid gap-4 md:grid-cols-3">
-            {blogPosts('bn').map((post) => (
+            {posts.map((post) => (
               <StaggerItem as="li" key={post.slug}>
                 <LinkCard href={blogPostPath(post.slug, 'bn')} title={post.title} description={post.description} locale="bn" />
               </StaggerItem>

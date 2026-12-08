@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { MarketingBlogPostStatus } from '@prisma/client';
 import {
   ALL_FAQS,
   BLOG_POSTS,
@@ -7,13 +8,17 @@ import {
   SHIPPING_PAGES,
   SOLUTION_PAGES,
   blogPosts,
+  coerceBlogBlocks,
   contentPath,
   faqGroups,
+  flattenBlogBlocks,
   pagesForHub,
+  sectionsToBlocks,
   type ContentPage,
   type ContentSection,
 } from '@ecomesta/utils/marketing-content';
 import { BILLING_CYCLES, PAYMENT_GRACE_DAYS } from '@ecomesta/utils';
+import { PrismaService } from '../../prisma/prisma.service';
 import { DEFAULT_PLANS } from '../billing/plan-defaults';
 
 /** One retrievable piece of Ecomesta knowledge. */
@@ -225,13 +230,107 @@ function terms(text: string): string[] {
   return expanded;
 }
 
+function blogChunksFromPosts(
+  posts: Array<{
+    slug: string;
+    title: string;
+    blocks: ReturnType<typeof coerceBlogBlocks>;
+  }>,
+  idPrefix = 'blog',
+): KnowledgeChunk[] {
+  return posts.flatMap((post) => {
+    const chunks: KnowledgeChunk[] = [];
+    let currentTitle = post.title;
+    let currentParts: string[] = [post.title];
+    let partIndex = 0;
+
+    const flush = () => {
+      const text = currentParts.join('\n').trim();
+      if (!text) return;
+      chunks.push({
+        id: `${idPrefix}-${post.slug}-${partIndex}`,
+        title: currentTitle,
+        path: `/blog/${post.slug}`,
+        text,
+      });
+      partIndex += 1;
+      currentParts = [];
+    };
+
+    for (const block of post.blocks) {
+      if (block.type === 'heading') {
+        flush();
+        currentTitle = `${post.title}: ${block.text}`;
+        currentParts = [block.text];
+        continue;
+      }
+      const piece = flattenBlogBlocks([block]);
+      if (piece) currentParts.push(piece);
+    }
+    flush();
+    return chunks;
+  });
+}
+
 /** Retrieval over the public website content plus the platform facts. */
 @Injectable()
-export class AiSupportKnowledge {
-  readonly chunks: KnowledgeChunk[];
-  private readonly index: { chunk: KnowledgeChunk; title: string; body: string }[];
+export class AiSupportKnowledge implements OnModuleInit {
+  private readonly logger = new Logger(AiSupportKnowledge.name);
+  chunks: KnowledgeChunk[];
+  private index: { chunk: KnowledgeChunk; title: string; body: string }[];
 
-  constructor() {
+  constructor(private readonly prisma?: PrismaService) {
+    this.chunks = this.buildChunks(
+      BLOG_POSTS.map((post) => ({
+        slug: post.slug,
+        title: post.title,
+        blocks: sectionsToBlocks(post.sections),
+      })),
+      blogPosts('bn').map((post) => ({
+        slug: post.slug,
+        title: post.title,
+        blocks: sectionsToBlocks(post.sections),
+      })),
+    );
+    this.index = this.buildIndex(this.chunks);
+  }
+
+  async onModuleInit() {
+    if (!this.prisma) return;
+    try {
+      const published = await this.prisma.marketingBlogPost.findMany({
+        where: { status: MarketingBlogPostStatus.PUBLISHED },
+        orderBy: [{ publishedAt: 'desc' }, { modifiedAt: 'desc' }],
+      });
+      if (!published.length) return;
+      const enPosts = published.map((post) => ({
+        slug: post.slug,
+        title: post.title,
+        blocks: coerceBlogBlocks(post.sections),
+      }));
+      const bnPosts = published
+        .filter((post) => post.bnTitle && post.bnSections)
+        .map((post) => ({
+          slug: post.slug,
+          title: post.bnTitle as string,
+          blocks: coerceBlogBlocks(post.bnSections),
+        }));
+      this.chunks = this.buildChunks(enPosts, bnPosts);
+      this.index = this.buildIndex(this.chunks);
+      this.logger.log(`Loaded ${enPosts.length} published blog posts into AI knowledge`);
+    } catch (err) {
+      this.logger.warn(
+        `Could not load marketing blog posts for AI knowledge; using static seed (${
+          err instanceof Error ? err.message : 'unknown error'
+        })`,
+      );
+    }
+  }
+
+  private buildChunks(
+    enPosts: Array<{ slug: string; title: string; blocks: ReturnType<typeof coerceBlogBlocks> }>,
+    bnPosts: Array<{ slug: string; title: string; blocks: ReturnType<typeof coerceBlogBlocks> }>,
+  ): KnowledgeChunk[] {
     const pagesEn = [...FEATURE_PAGES, ...PAYMENT_PAGES, ...SHIPPING_PAGES, ...SOLUTION_PAGES];
     const pagesBn = (['features', 'payments', 'shipping', 'solutions'] as const).flatMap((hub) =>
       pagesForHub(hub, 'bn'),
@@ -244,31 +343,24 @@ export class AiSupportKnowledge {
         text: faq.answer,
       })),
     );
-    this.chunks = [
+    return [
       ...platformFacts(),
       ...pagesEn.flatMap((page) => pageChunks(page)),
-      // Bangla marketing copy (same English paths so the prompt allowlist stays valid).
       ...pagesBn.flatMap((page) => pageChunks(page, 'bn')),
-      ...ALL_FAQS.map((faq, index) => ({ id: `faq-${index}`, title: faq.question, path: '/faq', text: faq.answer })),
+      ...ALL_FAQS.map((faq, index) => ({
+        id: `faq-${index}`,
+        title: faq.question,
+        path: '/faq',
+        text: faq.answer,
+      })),
       ...faqBn,
-      ...BLOG_POSTS.flatMap((post) =>
-        post.sections.map((section, index) => ({
-          id: `blog-${post.slug}-${index}`,
-          title: `${post.title}: ${section.heading}`,
-          path: `/blog/${post.slug}`,
-          text: sectionText(section),
-        })),
-      ),
-      ...blogPosts('bn').flatMap((post) =>
-        post.sections.map((section, index) => ({
-          id: `blog-bn-${post.slug}-${index}`,
-          title: `${post.title}: ${section.heading}`,
-          path: `/blog/${post.slug}`,
-          text: sectionText(section),
-        })),
-      ),
+      ...blogChunksFromPosts(enPosts),
+      ...blogChunksFromPosts(bnPosts, 'blog-bn'),
     ].filter((chunk) => chunk.text.trim().length > 0);
-    this.index = this.chunks.map((chunk) => ({
+  }
+
+  private buildIndex(chunks: KnowledgeChunk[]) {
+    return chunks.map((chunk) => ({
       chunk,
       title: chunk.title.toLowerCase(),
       body: `${chunk.title}\n${chunk.text}`.toLowerCase(),
