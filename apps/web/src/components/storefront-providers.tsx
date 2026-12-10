@@ -11,6 +11,7 @@ import { StoreTagInstaller, StoreTracking } from '@/components/storefront/store-
 import { ThemePreviewBridge } from '@/components/storefront/theme-preview-bridge';
 import { ThemeProvider } from '@/components/storefront/theme-provider';
 import { CartProvider } from '@/lib/cart';
+import { StorefrontI18nProvider } from '@/lib/storefront-i18n-context';
 import { storeLang } from '@/lib/store-seo';
 
 export function StorefrontProviders({
@@ -27,58 +28,68 @@ export function StorefrontProviders({
   const kenakata = theme?.theme?.slug === 'kenakata';
   return (
     <ThemeProvider theme={theme}>
-      <CartProvider storeId={store.id} storeSlug={store.slug} currency={store.currency}>
-        {/* Before the page, so its events find the tags installed (never in the editor preview). */}
-        {theme?.preview ? null : <StoreTagInstaller tracking={store.tracking} storeSlug={store.slug} />}
-        <div
-          lang={storeLang(store)}
-          className="flex min-h-screen flex-col bg-[var(--color-bg)]"
-        >
-          {kenakata ? (
-            <Suspense fallback={<div className="h-16 border-b border-[var(--color-border)]" />}>
-              <KenakataTopBar store={store} />
-              <KenakataHeader store={store} />
-            </Suspense>
-          ) : shopEase ? (
-            <Suspense fallback={<div className="h-16 border-b border-[var(--color-border)]" />}>
-              <ShopEaseTopBar store={store} />
-              <ShopEaseHeader store={store} />
-            </Suspense>
-          ) : (
-            <>
-              <AnnouncementBar
-                config={theme?.configuration ?? {}}
-                storeSlug={store.slug}
-              />
-              <Suspense
-                fallback={<div className="h-16 border-b border-[var(--color-border)]" />}
-              >
-                <StorefrontHeader store={store} />
-              </Suspense>
-            </>
+      <StorefrontI18nProvider store={store}>
+        <CartProvider storeId={store.id} storeSlug={store.slug} currency={store.currency}>
+          {/* Before the page, so its events find the tags installed (never in the editor preview). */}
+          {theme?.preview ? null : (
+            <StoreTagInstaller tracking={store.tracking} storeSlug={store.slug} />
           )}
-          {/* Kenakata's pages are wider (its homepage runs edge to edge inside this width). */}
-          <main className={kenakata ? 'mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-8' : 'mx-auto w-full max-w-6xl flex-1 px-4 py-8'}>
-            {children}
-          </main>
-          {theme?.preview ? (
-            <ThemePreviewBridge />
-          ) : (
-            <Suspense fallback={null}>
-              <StoreTracking tracking={store.tracking} />
-            </Suspense>
-          )}
-          <Suspense fallback={null}>
+          <div
+            lang={storeLang(store)}
+            className="flex min-h-screen flex-col bg-[var(--color-bg)]"
+          >
             {kenakata ? (
-              <KenakataFooter store={store} />
+              <Suspense fallback={<div className="h-16 border-b border-[var(--color-border)]" />}>
+                <KenakataTopBar store={store} />
+                <KenakataHeader store={store} />
+              </Suspense>
             ) : shopEase ? (
-              <ShopEaseFooter store={store} />
+              <Suspense fallback={<div className="h-16 border-b border-[var(--color-border)]" />}>
+                <ShopEaseTopBar store={store} />
+                <ShopEaseHeader store={store} />
+              </Suspense>
             ) : (
-              <StorefrontFooter store={store} />
+              <>
+                <AnnouncementBar
+                  config={theme?.configuration ?? {}}
+                  storeSlug={store.slug}
+                />
+                <Suspense
+                  fallback={<div className="h-16 border-b border-[var(--color-border)]" />}
+                >
+                  <StorefrontHeader store={store} />
+                </Suspense>
+              </>
             )}
-          </Suspense>
-        </div>
-      </CartProvider>
+            {/* Kenakata's pages are wider (its homepage runs edge to edge inside this width). */}
+            <main
+              className={
+                kenakata
+                  ? 'mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-8'
+                  : 'mx-auto w-full max-w-6xl flex-1 px-4 py-8'
+              }
+            >
+              {children}
+            </main>
+            {theme?.preview ? (
+              <ThemePreviewBridge />
+            ) : (
+              <Suspense fallback={null}>
+                <StoreTracking tracking={store.tracking} />
+              </Suspense>
+            )}
+            <Suspense fallback={null}>
+              {kenakata ? (
+                <KenakataFooter store={store} />
+              ) : shopEase ? (
+                <ShopEaseFooter store={store} />
+              ) : (
+                <StorefrontFooter store={store} />
+              )}
+            </Suspense>
+          </div>
+        </CartProvider>
+      </StorefrontI18nProvider>
     </ThemeProvider>
   );
 }

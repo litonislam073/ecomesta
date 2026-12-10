@@ -17,6 +17,6 @@ import { AI_CHAT_CLIENT, OpenAiChatClient } from './openai.client';
     OpenAiChatClient,
     { provide: AI_CHAT_CLIENT, useExisting: OpenAiChatClient },
   ],
-  exports: [AiSupportConversationsService, AiSupportRetentionScheduler],
+  exports: [AiSupportConversationsService, AiSupportRetentionScheduler, OpenAiChatClient],
 })
 export class AiSupportModule {}

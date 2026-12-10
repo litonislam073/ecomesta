@@ -657,9 +657,14 @@ export interface OrderTimelineEvent {
     | 'PAYMENT_PENDING'
     | 'PAYMENT_PAID'
     | 'PAYMENT_FAILED'
+    | 'PAYMENT_REFUNDED'
+    | 'PAYMENT_PARTIALLY_REFUNDED'
     | 'PROCESSING'
+    | 'ORDER_COMPLETED'
+    | 'FULFILLED'
     | 'SHIPMENT_CREATED'
     | 'SHIPPED'
+    | 'IN_TRANSIT'
     | 'DELIVERED'
     | 'CANCELLED';
   label: string;
@@ -721,6 +726,11 @@ export interface PublicStore {
     requireEmail: boolean;
     requirePhone: boolean;
     allowOrderNotes: boolean;
+  };
+  /** Enabled payment methods for footer icons / trust badges (no secrets). */
+  payments?: {
+    offline: Array<'COD' | 'BANK_TRANSFER' | 'OTHER'>;
+    online: Array<'SSL_COMMERZ' | 'STRIPE' | 'TEST'>;
   };
   allowCustomerCancellation?: boolean;
   seo?: PublicStoreSeo;
@@ -1171,12 +1181,17 @@ export interface MerchantBillingPayment {
 }
 
 /** A submitted payment as the Super Admin reviews it. */
+/** Where a support inbox row came from. */
+export type AdminSupportConversationSource = 'CHAT' | 'CONTACT_FORM';
+
 /** A website support chat, as listed for Super Admins. */
 export interface AdminSupportConversationSummary {
   id: string;
   visitorName: string;
   visitorPhone: string;
   visitorEmail: string | null;
+  /** CHAT = assistant widget; CONTACT_FORM = /contact marketing form. */
+  source: AdminSupportConversationSource;
   messageCount: number;
   /** The visitor's first message, shortened for the list. */
   firstMessage: string | null;
@@ -1249,6 +1264,16 @@ export interface AdminStats {
   generatedAt: string;
 }
 
+export type SignupChannel =
+  | 'facebook'
+  | 'google'
+  | 'instagram'
+  | 'youtube'
+  | 'affiliate'
+  | 'direct'
+  | 'referral'
+  | 'other';
+
 export interface AdminUser {
   id: string;
   email: string;
@@ -1258,7 +1283,17 @@ export interface AdminUser {
   platformRole: PlatformRole;
   status: UserStatus;
   emailVerifiedAt: string | null;
+  /** New address the user asked to switch to, waiting for its confirmation link. */
+  pendingEmail?: string | null;
   lastLoginAt: string | null;
+  /** First-touch channel when the account was created (null for older users). */
+  signupChannel: SignupChannel | null;
+  signupUtmSource: string | null;
+  signupUtmMedium: string | null;
+  signupUtmCampaign: string | null;
+  signupReferrerHost: string | null;
+  signupLandingPath: string | null;
+  signupAffiliateCode: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1370,6 +1405,9 @@ export interface AdminStoreListItem {
   name: string;
   slug: string;
   status: StoreStatus;
+  /** Set while the store is soft-deleted; `deletedSlug` is its old address. */
+  deletedAt?: string | null;
+  deletedSlug?: string | null;
   currency: string;
   createdAt: string;
   updatedAt: string;
@@ -1382,6 +1420,8 @@ export interface AdminStoreDetail {
   slug: string;
   description: string | null;
   status: StoreStatus;
+  deletedAt?: string | null;
+  deletedSlug?: string | null;
   currency: string;
   timezone: string;
   locale: string;
@@ -1535,6 +1575,18 @@ export interface ThemeHeroCard {
   href?: string;
 }
 
+/**
+ * One slide of the Kenakata hero slider. Every field is optional: an empty one
+ * falls back to the hero's own headline, subheadline, button and picture.
+ */
+export interface ThemeHeroSlide {
+  headline?: string;
+  subheadline?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+  imageUrl?: string;
+}
+
 /** Closed config schema — unknown keys are stripped by the API on write. */
 export interface StoreThemeConfig {
   branding?: {
@@ -1588,6 +1640,10 @@ export interface StoreThemeConfig {
     badgeBottom?: string;
     /** Cards beside the hero (Kenakata), at most 2; unset = the store's first categories. */
     cards?: ThemeHeroCard[];
+    /** Extra hero slides (Kenakata). Unset or empty = the single banner above. */
+    slides?: ThemeHeroSlide[];
+    /** Seconds each Kenakata slide stays on screen. Unset = 6. Allowed range is 2–30. */
+    slideIntervalSeconds?: number;
     /** Hero text colours (hex); empty = the theme's own. Small line above the headline. */
     eyebrowColor?: string;
     /** Headline colour. */
@@ -1705,6 +1761,95 @@ export interface PublicStoreTheme {
 }
 
 // ---------------------------------------------------------------------------
+// Domain sales — domains bought through Ecomesta (Dynadot reseller)
+
+export type DomainOrderKind = 'REGISTER' | 'RENEW';
+export type DomainOrderStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'REJECTED';
+
+/** One name in a domain search, priced in taka per year. */
+export interface DomainSearchResult {
+  domain: string;
+  available: boolean;
+  premium: boolean;
+  priceBdt: number | null;
+  renewBdt: number | null;
+  /** The registrar could not answer for this name. */
+  error?: boolean;
+}
+
+export interface DomainSearchResponse {
+  query: string;
+  results: DomainSearchResult[];
+  maxYears: number;
+}
+
+/** Who the domain is registered to (WHOIS): the merchant. */
+export interface DomainRegistrant {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  city: string;
+  postcode: string;
+  country?: string;
+}
+
+export interface DomainOrder {
+  id: string;
+  kind: DomainOrderKind;
+  domain: string;
+  years: number;
+  amount: string;
+  method: ManualPaymentMethod;
+  senderNumber: string;
+  transactionId: string;
+  status: DomainOrderStatus;
+  failureReason: string | null;
+  rejectionReason: string | null;
+  store: { id: string; name: string; slug: string } | null;
+  createdAt: string;
+  completedAt: string | null;
+}
+
+/** A domain the business owns through Ecomesta. */
+export interface RegisteredDomainItem {
+  id: string;
+  name: string;
+  storeId: string | null;
+  registeredAt: string;
+  expiresAt: string;
+  /** Taka per year to renew, when known. */
+  renewBdt: number | null;
+}
+
+export interface StoreDomainSales {
+  enabled: boolean;
+  maxYears: number;
+  domains: RegisteredDomainItem[];
+  orders: DomainOrder[];
+}
+
+/** A domain order in the Super Admin review queue. */
+export interface AdminDomainOrder extends DomainOrder {
+  payToNumber: string;
+  costUsd: string;
+  usdRate: string;
+  marginBdt: string;
+  registrant: DomainRegistrant | null;
+  tenant: { id: string; name: string; slug: string };
+  submittedBy: { email: string; firstName: string | null; lastName: string | null } | null;
+  reviewedBy: { email: string } | null;
+  reviewedAt: string | null;
+}
+
+export interface DomainSalesSettings {
+  enabled: boolean;
+  usdRate: number;
+  marginBdt: number;
+  tlds: string[];
+  maxYears: number;
+}
+
 // Phase 17 — custom domains
 // ---------------------------------------------------------------------------
 
@@ -1751,6 +1896,10 @@ export interface StoreDomainList {
   meta: {
     total: number;
     platformRootDomain: string;
+    /** Host a custom domain's CNAME should point at. */
+    cnameTarget?: string | null;
+    /** IPv4 for apex A records, when the platform publishes one. */
+    aRecordTarget?: string | null;
     canonicalHostname: string;
   };
 }
@@ -1958,6 +2107,60 @@ export interface StoreAnalyticsDay {
   revenue: number;
   orders: number;
   visitors: number | null;
+}
+
+/** Platform marketing blog post status (admin CMS). */
+export type MarketingBlogPostStatus = 'DRAFT' | 'PUBLISHED';
+
+/** Legacy section shape (still accepted on read; converted to blocks). */
+export interface MarketingBlogSection {
+  heading: string;
+  paragraphs?: string[];
+  bullets?: string[];
+  flow?: string[];
+}
+
+export type MarketingBlogBlock =
+  | { type: 'paragraph'; text: string }
+  | { type: 'heading'; level: 2 | 3; text: string }
+  | { type: 'bullets'; items: string[] }
+  | { type: 'numbered'; items: string[] }
+  | { type: 'quote'; text: string; cite?: string }
+  | { type: 'tip'; text: string }
+  | { type: 'image'; url: string; alt: string; caption?: string }
+  | { type: 'youtube'; url: string }
+  | { type: 'flow'; items: string[] };
+
+export interface MarketingBlogRelatedLink {
+  href: string;
+  label: string;
+}
+
+/** Admin + public shape for a marketing blog post (locale already applied for public). */
+export interface MarketingBlogPost {
+  id: string;
+  slug: string;
+  status: MarketingBlogPostStatus;
+  category: string;
+  readingMinutes: number;
+  title: string;
+  description: string;
+  intro: string;
+  /** Ordered article body (stored in DB `sections` Json column). */
+  blocks: MarketingBlogBlock[];
+  /** @deprecated Prefer `blocks`. Kept briefly for older clients. */
+  sections?: MarketingBlogSection[];
+  related: MarketingBlogRelatedLink[];
+  authorName: string;
+  tags: string[];
+  coverImageUrl: string | null;
+  publishedTime: string | null;
+  modifiedTime: string;
+  locale: 'en' | 'bn';
+  /** True when Bangla was served from cache or freshly translated. */
+  translated?: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface StoreAnalytics {

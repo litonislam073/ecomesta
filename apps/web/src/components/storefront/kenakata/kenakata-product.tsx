@@ -6,6 +6,7 @@ import type { PublicProductCard, PublicProductDetail } from '@ecomesta/types';
 import { RichTextContent } from '@ecomesta/ui';
 import { lineKey, useCart } from '@/lib/cart';
 import { formatMoney, multiplyMoney } from '@/lib/money';
+import { useStorefrontI18n } from '@/lib/storefront-i18n-context';
 import { withStoreParam } from '@/lib/theme';
 import { useOrderNow } from '@/lib/use-order-now';
 import { KIcon } from './icons';
@@ -29,6 +30,7 @@ export function KenakataProductView({
   related: PublicProductCard[];
 }) {
   const { addItem, lines } = useCart();
+  const { t, numberLocale } = useStorefrontI18n();
   const orderNow = useOrderNow();
   const [photo, setPhoto] = useState(0);
   const [variantId, setVariantId] = useState(product.variants.find((v) => v.available)?.id ?? product.variants[0]?.id ?? '');
@@ -69,7 +71,7 @@ export function KenakataProductView({
 
   return (
     <div>
-      <nav aria-label="Breadcrumb" className="flex flex-wrap gap-2 text-sm text-[var(--color-muted)]">
+      <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-[var(--color-muted)]">
         <Link href={withStoreParam('/', storeSlug)} className="hover:underline">
           Home
         </Link>
@@ -82,33 +84,35 @@ export function KenakataProductView({
             <span aria-hidden="true">/</span>
           </>
         ) : null}
-        <span className="font-medium text-[var(--color-ink)]">{product.name}</span>
+        <span className="min-w-0 truncate font-medium text-[var(--color-ink)]" title={product.name}>
+          {product.name}
+        </span>
       </nav>
 
-      <section className="flex flex-wrap items-start gap-8 pt-7 lg:gap-12">
+      <section className="flex flex-wrap items-start gap-7 pt-6 lg:gap-10">
         {/* Gallery */}
-        <div className="flex min-w-0 flex-1 basis-[420px] flex-col gap-4">
-          <div className="relative overflow-hidden rounded-3xl bg-[var(--color-surface)]">
+        <div className="flex min-w-0 flex-1 basis-[400px] flex-col gap-3">
+          <div className="relative overflow-hidden rounded-2xl bg-[var(--color-surface)] sm:rounded-3xl">
             {images[photo] ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={images[photo]!.url}
                 alt={images[photo]!.alt || product.name}
-                className="aspect-square w-full object-cover sm:aspect-[4/4.2]"
+                className="aspect-[4/3] w-full object-cover sm:aspect-square"
               />
             ) : (
-              <div className="flex aspect-square items-center justify-center text-[var(--color-muted)] sm:aspect-[4/4.2]">
-                <KIcon name="box" className="h-16 w-16" />
+              <div className="flex aspect-[4/3] items-center justify-center text-[var(--color-muted)] sm:aspect-square">
+                <KIcon name="box" className="h-14 w-14" />
               </div>
             )}
             {off ? (
-              <span className="absolute left-4 top-4 rounded-full px-3 py-1 text-sm font-semibold text-white" style={{ backgroundColor: KK.sale }}>
+              <span className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold text-white sm:left-4 sm:top-4 sm:text-sm" style={{ backgroundColor: KK.sale }}>
                 −{off}%
               </span>
             ) : null}
           </div>
           {images.length > 1 ? (
-            <div className="flex gap-3">
+            <div className="flex gap-2.5">
               {images.slice(0, 5).map((image, index) => (
                 <button
                   key={image.url}
@@ -116,7 +120,7 @@ export function KenakataProductView({
                   onClick={() => setPhoto(index)}
                   aria-label={`View photo ${index + 1}`}
                   aria-pressed={photo === index}
-                  className={`min-w-0 flex-1 overflow-hidden rounded-2xl border-2 ${photo === index ? 'border-[var(--color-ink)]' : 'border-transparent'}`}
+                  className={`min-w-0 flex-1 overflow-hidden rounded-xl border-2 ${photo === index ? 'border-[var(--color-ink)]' : 'border-transparent'}`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={image.url} alt="" className="aspect-square w-full object-cover" />
@@ -127,27 +131,35 @@ export function KenakataProductView({
         </div>
 
         {/* Info */}
-        <div className="flex min-w-0 flex-1 basis-[380px] flex-col gap-6">
-          <div className="flex flex-col gap-1.5">
-            {category ? <p className="text-sm font-medium text-[var(--color-muted)]">{category.name}</p> : null}
-            <h1 className="font-[family-name:var(--font-display)] text-4xl font-bold leading-tight tracking-tight text-[var(--color-ink)]">
+        <div className="flex min-w-0 flex-1 basis-[360px] flex-col gap-4 sm:gap-5">
+          <div className="flex flex-col gap-1">
+            {category ? <p className="text-xs font-medium uppercase tracking-wide text-[var(--color-muted)] sm:text-sm">{category.name}</p> : null}
+            <h1 className="font-[family-name:var(--font-display)] text-xl font-bold leading-snug tracking-tight text-[var(--color-ink)] sm:text-2xl lg:text-[1.65rem]">
               {product.name}
             </h1>
           </div>
 
-          <p className="flex items-baseline gap-3">
-            <span className="text-3xl font-semibold text-[var(--color-ink)]">{formatMoney(price, product.currency)}</span>
-            {off && was ? <span className="text-lg text-[var(--color-muted)] line-through">{formatMoney(was, product.currency)}</span> : null}
+          <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+            <span className="text-2xl font-semibold tabular-nums text-[var(--color-ink)] sm:text-[1.65rem]">
+              {formatMoney(price, product.currency, numberLocale)}
+            </span>
+            {off && was ? (
+              <span className="text-base text-[var(--color-muted)] line-through tabular-nums">
+                {formatMoney(was, product.currency, numberLocale)}
+              </span>
+            ) : null}
           </p>
 
-          {product.shortDescription ? <p className="text-[var(--color-ink)]/80">{product.shortDescription}</p> : null}
+          {product.shortDescription ? (
+            <p className="text-sm leading-relaxed text-[var(--color-ink)]/75 sm:text-[15px]">{product.shortDescription}</p>
+          ) : null}
 
           {product.hasVariants ? (
-            <fieldset className="flex flex-col gap-3">
-              <legend className="mb-3 font-semibold text-[var(--color-ink)]">
+            <fieldset className="flex flex-col gap-2.5">
+              <legend className="mb-2 text-sm font-semibold text-[var(--color-ink)]">
                 Option: <span className="font-normal text-[var(--color-muted)]">{selected?.name ?? 'Choose one'}</span>
               </legend>
-              <div className="flex flex-wrap gap-2.5">
+              <div className="flex flex-wrap gap-2">
                 {product.variants.map((variant) => {
                   const on = variant.id === variantId;
                   return (
@@ -159,7 +171,7 @@ export function KenakataProductView({
                         setVariantId(variant.id);
                         setError(null);
                       }}
-                      className={`h-12 min-w-[64px] rounded-xl border-[1.5px] px-4 font-semibold ${
+                      className={`h-10 min-w-[56px] rounded-xl border-[1.5px] px-3.5 text-sm font-semibold ${
                         on
                           ? 'border-[var(--color-ink)] bg-[var(--color-ink)] text-white'
                           : 'border-[var(--color-border)] bg-white text-[var(--color-ink)] hover:border-[var(--color-ink)]'
@@ -174,99 +186,101 @@ export function KenakataProductView({
             </fieldset>
           ) : null}
 
-          <p className={`text-sm font-medium ${available ? 'text-green-800' : 'text-[var(--color-muted)]'}`}>
+          <p className={`text-sm font-medium ${available ? 'text-emerald-700' : 'text-[var(--color-muted)]'}`}>
             {available ? 'In stock' : 'Out of stock'}
           </p>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex h-[52px] items-center rounded-full border-[1.5px] border-[var(--color-border)] px-1.5">
-              <button
-                type="button"
-                aria-label="Decrease quantity"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="h-11 w-11 rounded-full text-2xl hover:bg-[var(--color-surface)]"
-              >
-                −
-              </button>
-              <span className="min-w-[32px] text-center font-semibold" aria-live="polite" aria-label="Quantity">
-                {quantity}
-              </span>
-              <button
-                type="button"
-                aria-label="Increase quantity"
-                onClick={() => setQuantity((q) => Math.min(99, q + 1))}
-                className="h-11 w-11 rounded-full text-2xl hover:bg-[var(--color-surface)]"
-              >
-                +
-              </button>
+          <div className="flex flex-col gap-2.5 pt-0.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex h-11 items-center rounded-full border-[1.5px] border-[var(--color-border)] px-1">
+                <button
+                  type="button"
+                  aria-label={t.decreaseQty}
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-lg leading-none hover:bg-[var(--color-surface)]"
+                >
+                  −
+                </button>
+                <span className="min-w-[28px] text-center text-sm font-semibold tabular-nums" aria-live="polite" aria-label={t.quantity}>
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  aria-label={t.increaseQty}
+                  onClick={() => setQuantity((q) => Math.min(99, q + 1))}
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-lg leading-none hover:bg-[var(--color-surface)]"
+                >
+                  +
+                </button>
+              </div>
+              {inCart ? (
+                <Link
+                  href={withStoreParam('/cart', storeSlug)}
+                  className="flex h-11 flex-1 basis-[200px] items-center justify-center rounded-full bg-[var(--color-accent)] text-sm font-semibold text-white hover:bg-[var(--color-accent-hover)]"
+                >
+                  {t.inYourCart}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!available}
+                  onClick={() => {
+                    const next = line();
+                    if (next) addItem(next);
+                  }}
+                  className="h-11 flex-1 basis-[200px] rounded-full bg-[var(--color-accent)] text-sm font-semibold text-white hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {t.addToCartWithPrice(formatMoney(multiplyMoney(price, quantity), product.currency, numberLocale))}
+                </button>
+              )}
             </div>
-            {inCart ? (
-              <Link
-                href={withStoreParam('/cart', storeSlug)}
-                className="flex h-[52px] flex-1 basis-[220px] items-center justify-center rounded-full bg-[var(--color-accent)] font-semibold text-white hover:bg-[var(--color-accent-hover)]"
-              >
-                In your cart — view cart
-              </Link>
-            ) : (
-              <button
-                type="button"
-                disabled={!available}
-                onClick={() => {
-                  const next = line();
-                  if (next) addItem(next);
-                }}
-                className="h-[52px] flex-1 basis-[220px] rounded-full bg-[var(--color-accent)] font-semibold text-white hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Add to cart · {formatMoney(multiplyMoney(price, quantity), product.currency)}
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={!available}
+              onClick={() => {
+                const next = line();
+                if (next) orderNow(next);
+              }}
+              className="h-11 rounded-full border-[1.5px] border-[var(--color-ink)] text-sm font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-ink)] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {t.buyNow}
+            </button>
           </div>
-          <button
-            type="button"
-            disabled={!available}
-            onClick={() => {
-              const next = line();
-              if (next) orderNow(next);
-            }}
-            className="h-[52px] rounded-full border-[1.5px] border-[var(--color-ink)] font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-ink)] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Buy now
-          </button>
           {error ? (
             <p role="alert" className="text-sm text-[var(--color-danger)]">
               {error}
             </p>
           ) : null}
 
-          <ul className="flex flex-col gap-3.5 rounded-2xl border border-[var(--color-border)] p-5 text-[var(--color-ink)]">
-            <li className="flex items-center gap-3">
-              <KIcon name="cash" />
-              Cash on delivery available
+          <ul className="mt-1 flex flex-col gap-2.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]/40 px-4 py-3.5 text-sm text-[var(--color-ink)]">
+            <li className="flex items-center gap-2.5">
+              <KIcon name="cash" className="h-4 w-4 shrink-0" />
+              {t.cashOnDeliveryAvailable}
             </li>
-            <li className="flex items-center gap-3">
-              <KIcon name="phone" />
-              Pay with bKash or Nagad
+            <li className="flex items-center gap-2.5">
+              <KIcon name="phone" className="h-4 w-4 shrink-0" />
+              {t.onlinePaymentWhereOffered}
             </li>
-            <li className="flex items-center gap-3">
-              <KIcon name="returns" />
-              Easy return on eligible items
+            <li className="flex items-center gap-2.5">
+              <KIcon name="returns" className="h-4 w-4 shrink-0" />
+              {t.easyReturnEligible}
             </li>
           </ul>
         </div>
       </section>
 
       {product.description || product.sku ? (
-        <section aria-labelledby="kk-details" className="max-w-3xl pt-16">
-          <h2 id="kk-details" className="mb-4 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--color-ink)] sm:text-3xl">
+        <section aria-labelledby="kk-details" className="max-w-3xl pt-12 sm:pt-14">
+          <h2 id="kk-details" className="mb-3 font-[family-name:var(--font-display)] text-xl font-bold tracking-tight text-[var(--color-ink)] sm:text-2xl">
             Product details
           </h2>
           {product.description ? (
-            <RichTextContent text={product.description} className="text-[var(--color-ink)]/80" headingClassName="text-[var(--color-ink)]" />
+            <RichTextContent text={product.description} className="text-sm leading-relaxed text-[var(--color-ink)]/80 sm:text-[15px]" headingClassName="text-[var(--color-ink)]" />
           ) : null}
           {product.sku || selected?.sku ? (
-            <dl className="mt-4 border-t border-[var(--color-border)]">
-              <div className="flex gap-4 border-b border-[var(--color-border)] py-3.5">
-                <dt className="shrink-0 basis-36 text-[var(--color-muted)]">SKU</dt>
+            <dl className="mt-4 border-t border-[var(--color-border)] text-sm">
+              <div className="flex gap-4 border-b border-[var(--color-border)] py-3">
+                <dt className="shrink-0 basis-28 text-[var(--color-muted)] sm:basis-36">SKU</dt>
                 <dd>{selected?.sku ?? product.sku}</dd>
               </div>
             </dl>
@@ -275,12 +289,12 @@ export function KenakataProductView({
       ) : null}
 
       {related.length > 0 ? (
-        <section aria-labelledby="kk-related" className="pt-16">
-          <div className="mb-6 flex items-baseline justify-between gap-4">
-            <h2 id="kk-related" className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--color-ink)] sm:text-3xl">
+        <section aria-labelledby="kk-related" className="pt-12 sm:pt-14">
+          <div className="mb-5 flex items-baseline justify-between gap-4">
+            <h2 id="kk-related" className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight text-[var(--color-ink)] sm:text-2xl">
               You may also like
             </h2>
-            <Link href={withStoreParam('/products', storeSlug)} className="font-semibold text-[var(--color-ink)] hover:underline">
+            <Link href={withStoreParam('/products', storeSlug)} className="shrink-0 text-sm font-semibold text-[var(--color-ink)] hover:underline">
               View all →
             </Link>
           </div>

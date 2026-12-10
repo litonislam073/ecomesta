@@ -15,6 +15,7 @@ import { DEFAULT_TRIAL_DAYS, billingCyclePrice } from '@ecomesta/utils';
 import { BUILT_IN_THEMES } from '../src/modules/themes/theme-config.types';
 import { DEFAULT_PLANS } from '../src/modules/billing/plan-defaults';
 import { seedBangladeshLocations } from './seed-bangladesh-locations';
+import { seedMarketingBlogPosts } from './seed-marketing-blog';
 
 const prisma = new PrismaClient();
 
@@ -224,6 +225,10 @@ async function main(): Promise<void> {
   console.log(
     `  BD locations: ${bdLocations.divisions} divisions, ${bdLocations.districts} districts, ${bdLocations.upazilas} upazilas`,
   );
+
+  const blogCount = await seedMarketingBlogPosts(prisma);
+  // eslint-disable-next-line no-console
+  console.log(`  Marketing blog posts: ${blogCount}`);
 }
 
 main()

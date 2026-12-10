@@ -15,6 +15,7 @@ import {
   ThemeHeaderConfig,
   ThemeHeroCard,
   ThemeHeroConfig,
+  ThemeHeroSlide,
   ThemeHomepageConfig,
   ThemeHomepageSection,
   ThemeMenuItem,
@@ -284,6 +285,23 @@ function normalizeHeader(input: Record<string, unknown>): ThemeHeaderConfig {
   );
 }
 
+/** Hero slider slides (Kenakata): at most five, each with optional text, button and picture. */
+function normalizeHeroSlides(value: unknown, path: string): ThemeHeroSlide[] {
+  return array(value, path, 5).map((entry, index) => {
+    if (!isPlainObject(entry)) {
+      fail(`${path}[${index}]`, 'must be an object');
+    }
+    const at = `${path}[${index}]`;
+    const slide: ThemeHeroSlide = {};
+    if (typeof entry.headline === 'string' && entry.headline.trim()) slide.headline = text(entry.headline, `${at}.headline`, THEME_LIMITS.title);
+    if (typeof entry.subheadline === 'string' && entry.subheadline.trim()) slide.subheadline = text(entry.subheadline, `${at}.subheadline`, THEME_LIMITS.description);
+    if (typeof entry.ctaLabel === 'string' && entry.ctaLabel.trim()) slide.ctaLabel = text(entry.ctaLabel, `${at}.ctaLabel`, THEME_LIMITS.label);
+    if (typeof entry.ctaHref === 'string' && entry.ctaHref.trim()) slide.ctaHref = url(entry.ctaHref, `${at}.ctaHref`);
+    if (typeof entry.imageUrl === 'string' && entry.imageUrl.trim()) slide.imageUrl = url(entry.imageUrl, `${at}.imageUrl`);
+    return slide;
+  });
+}
+
 /** Hero side cards: at most two, each with optional text, picture and link. */
 function normalizeHeroCards(value: unknown, path: string): ThemeHeroCard[] {
   return array(value, path, 2).map((entry, index) => {
@@ -319,6 +337,8 @@ function normalizeHero(input: Record<string, unknown>): ThemeHeroConfig {
       ['badgeMain', (v, p) => text(v, p, 12)],
       ['badgeBottom', (v, p) => text(v, p, 20)],
       ['cards', normalizeHeroCards],
+      ['slides', normalizeHeroSlides],
+      ['slideIntervalSeconds', (v, p) => Math.round(num(v, p, 2, 30))],
       ['eyebrowColor', optionalColor],
       ['headingColor', optionalColor],
       ['textColor', optionalColor],

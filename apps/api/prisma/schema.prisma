@@ -234,23 +234,33 @@ model HealthProbe {
 // ---------------------------------------------------------------------------
 
 model User {
-  id               String       @id @default(uuid()) @db.Uuid
-  email            String       @unique @db.Citext
-  passwordHash     String       @map("password_hash")
-  firstName        String?      @map("first_name")
-  lastName         String?      @map("last_name")
-  phone            String?
-  avatarUrl        String?      @map("avatar_url")
+  id                  String       @id @default(uuid()) @db.Uuid
+  email               String       @unique @db.Citext
+  passwordHash        String       @map("password_hash")
+  firstName           String?      @map("first_name")
+  lastName            String?      @map("last_name")
+  phone               String?
+  avatarUrl           String?      @map("avatar_url")
   /// Google account `sub` claim once the user has signed in with Google.
-  googleSub        String?      @unique @map("google_sub")
-  platformRole     PlatformRole @default(USER) @map("platform_role")
-  status           UserStatus   @default(ACTIVE)
-  emailVerifiedAt  DateTime?    @map("email_verified_at")
-  lastLoginAt      DateTime?    @map("last_login_at")
+  googleSub           String?      @unique @map("google_sub")
+  platformRole        PlatformRole @default(USER) @map("platform_role")
+  status              UserStatus   @default(ACTIVE)
+  emailVerifiedAt     DateTime?    @map("email_verified_at")
+  /// New address the user asked to switch to; it replaces `email` once its link is opened.
+  pendingEmail        String?      @map("pending_email") @db.Citext
+  lastLoginAt         DateTime?    @map("last_login_at")
   /// Super Admins: when they last opened the Users list (drives the "new users" badge).
-  adminUsersSeenAt DateTime?    @map("admin_users_seen_at")
-  createdAt        DateTime     @default(now()) @map("created_at")
-  updatedAt        DateTime     @updatedAt @map("updated_at")
+  adminUsersSeenAt    DateTime?    @map("admin_users_seen_at")
+  /// First-touch signup channel (facebook, google, affiliate, direct, …). Never overwritten after create.
+  signupChannel       String?      @map("signup_channel") @db.VarChar(32)
+  signupUtmSource     String?      @map("signup_utm_source") @db.VarChar(100)
+  signupUtmMedium     String?      @map("signup_utm_medium") @db.VarChar(100)
+  signupUtmCampaign   String?      @map("signup_utm_campaign") @db.VarChar(150)
+  signupReferrerHost  String?      @map("signup_referrer_host") @db.VarChar(255)
+  signupLandingPath   String?      @map("signup_landing_path") @db.VarChar(255)
+  signupAffiliateCode String?      @map("signup_affiliate_code") @db.VarChar(32)
+  createdAt           DateTime     @default(now()) @map("created_at")
+  updatedAt           DateTime     @updatedAt @map("updated_at")
 
   tenantMemberships        TenantUser[]
   storeMemberships         StoreUser[]
@@ -264,18 +274,22 @@ model User {
   billingPaymentsReviewed  BillingPayment[]   @relation("BillingPaymentReviewedBy")
   themePurchasesSubmitted  ThemePurchase[]    @relation("ThemePurchaseSubmittedBy")
   themePurchasesReviewed   ThemePurchase[]    @relation("ThemePurchaseReviewedBy")
+  domainOrdersSubmitted    DomainOrder[]      @relation("DomainOrderSubmittedBy")
+  domainOrdersReviewed     DomainOrder[]      @relation("DomainOrderReviewedBy")
   affiliate                Affiliate?
   /// The affiliate whose link brought this user to sign up (null: no referral).
   affiliateReferral        AffiliateReferral?
 
   @@index([status])
   @@index([platformRole])
+  @@index([signupChannel])
   @@map("users")
 }
 
 enum AuthTokenPurpose {
   PASSWORD_RESET
   EMAIL_VERIFICATION
+  EMAIL_CHANGE
 }
 
 /// Single-use emailed tokens. Only the SHA-256 hash of the token is stored.
@@ -328,6 +342,8 @@ model Tenant {
   subscriptions       Subscription[]
   billingPayments     BillingPayment[]
   themePurchases      ThemePurchase[]
+  domainOrders        DomainOrder[]
+  registeredDomains   RegisteredDomain[]
   auditLogs           AuditLog[]
   notifications       Notification[]
   affiliateReferral   AffiliateReferral?
@@ -393,6 +409,12 @@ model Store {
   demoCatalogImportedAt         DateTime?    @map("demo_catalog_imported_at")
   /// Set once when the merchant creates their first non-demo product; never cleared.
   firstRealProductCreatedAt     DateTime?    @map("first_real_product_created_at")
+  /// Set when a Super Admin soft-deletes the store: it is offline, hidden from
+  /// its merchant and its address is free. Cleared again on restore.
+  deletedAt                     DateTime?    @map("deleted_at")
+  /// The store's address before deletion, given back on restore when still free.
+  deletedSlug                   String?      @map("deleted_slug") @db.Citext
+  statusBeforeDeletion          StoreStatus? @map("status_before_deletion")
   createdAt                     DateTime     @default(now()) @map("created_at")
   updatedAt                     DateTime     @updatedAt @map("updated_at")
 
@@ -420,6 +442,8 @@ model Store {
   landingPages           LandingPage[]
   analyticsEvents        StoreAnalyticsEvent[]
   domains                Domain[]
+  domainOrders           DomainOrder[]
+  registeredDomains      RegisteredDomain[]
   auditLogs              AuditLog[]
   notifications          Notification[]
 
@@ -428,6 +452,7 @@ model Store {
   @@unique([slug])
   @@index([tenantId])
   @@index([status])
+  @@index([deletedAt])
   @@map("stores")
 }
 
@@ -1409,29 +1434,38 @@ enum AiSupportMessageRole {
   ASSISTANT
 }
 
+enum AiSupportConversationSource {
+  CHAT
+  CONTACT_FORM
+}
+
 /// A chat a website visitor started with the Ecomesta support assistant. The
 /// visitor gives their name and phone (email optional) before the first
 /// message; Super Admins can read the conversation in the admin dashboard.
+/// Contact form submissions (no chat) are stored here too with source CONTACT_FORM.
 model AiSupportConversation {
-  id               String    @id @default(uuid()) @db.Uuid
-  visitorName      String    @map("visitor_name")
+  id               String                      @id @default(uuid()) @db.Uuid
+  visitorName      String                      @map("visitor_name")
   /// Digits only, with an optional leading "+".
-  visitorPhone     String    @map("visitor_phone")
-  visitorEmail     String?   @map("visitor_email") @db.Citext
+  visitorPhone     String                      @map("visitor_phone")
+  visitorEmail     String?                     @map("visitor_email") @db.Citext
   /// SHA-256 of the secret the visitor's browser holds; only it may add messages.
-  tokenHash        String    @map("token_hash")
-  userAgent        String?   @map("user_agent")
-  messageCount     Int       @default(0) @map("message_count")
-  lastMessageAt    DateTime? @map("last_message_at")
+  tokenHash        String                      @map("token_hash")
+  userAgent        String?                     @map("user_agent")
+  /// CHAT = support widget; CONTACT_FORM = marketing /contact form handoff.
+  source           AiSupportConversationSource @default(CHAT)
+  messageCount     Int                         @default(0) @map("message_count")
+  lastMessageAt    DateTime?                   @map("last_message_at")
   /// Reference of the latest "talk to a person" request sent from this chat.
-  handoffReference String?   @map("handoff_reference")
-  createdAt        DateTime  @default(now()) @map("created_at")
-  updatedAt        DateTime  @updatedAt @map("updated_at")
+  handoffReference String?                     @map("handoff_reference")
+  createdAt        DateTime                    @default(now()) @map("created_at")
+  updatedAt        DateTime                    @updatedAt @map("updated_at")
 
   messages AiSupportMessage[]
 
   @@index([createdAt])
   @@index([visitorPhone])
+  @@index([source])
   @@map("ai_support_conversations")
 }
 
@@ -1739,4 +1773,131 @@ model StoreAnalyticsEvent {
   @@index([storeId, createdAt])
   @@index([storeId, type, createdAt])
   @@map("store_analytics_events")
+}
+
+// ---------------------------------------------------------------------------
+// Domain sales (Dynadot reseller): merchants buy and renew domains, paid by
+// mobile wallet; a Super Admin approves and the platform registers it.
+// ---------------------------------------------------------------------------
+
+enum DomainOrderKind {
+  REGISTER
+  RENEW
+}
+
+enum DomainOrderStatus {
+  /// Payment submitted, waiting for a Super Admin.
+  PENDING
+  /// Approved; the registrar call is running.
+  PROCESSING
+  COMPLETED
+  /// Approved but the registrar refused (taken, low balance…); can be retried.
+  FAILED
+  REJECTED
+}
+
+model DomainOrder {
+  id                 String              @id @default(uuid()) @db.Uuid
+  tenantId           String              @map("tenant_id") @db.Uuid
+  storeId            String?             @map("store_id") @db.Uuid
+  registeredDomainId String?             @map("registered_domain_id") @db.Uuid
+  kind               DomainOrderKind
+  domainName         String              @map("domain_name") @db.Citext
+  years              Int
+  /// Server price at submission: registrar USD cost × rate + margin, per year.
+  amount             Decimal             @db.Decimal(12, 2)
+  costUsd            Decimal             @map("cost_usd") @db.Decimal(10, 2)
+  usdRate            Decimal             @map("usd_rate") @db.Decimal(10, 2)
+  marginBdt          Decimal             @map("margin_bdt") @db.Decimal(12, 2)
+  method             ManualPaymentMethod
+  payToNumber        String              @map("pay_to_number")
+  senderNumber       String              @map("sender_number")
+  transactionId      String              @map("transaction_id") @db.Citext
+  /// Registrant (WHOIS) contact the domain is registered to: the merchant.
+  registrant         Json?
+  status             DomainOrderStatus   @default(PENDING)
+  failureReason      String?             @map("failure_reason")
+  rejectionReason    String?             @map("rejection_reason")
+  submittedByUserId  String              @map("submitted_by_user_id") @db.Uuid
+  reviewedByUserId   String?             @map("reviewed_by_user_id") @db.Uuid
+  reviewedAt         DateTime?           @map("reviewed_at")
+  completedAt        DateTime?           @map("completed_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  store            Store?            @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  registeredDomain RegisteredDomain? @relation(fields: [registeredDomainId], references: [id], onDelete: SetNull)
+  submittedBy      User              @relation("DomainOrderSubmittedBy", fields: [submittedByUserId], references: [id], onDelete: Restrict)
+  reviewedBy       User?             @relation("DomainOrderReviewedBy", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+
+  /// A wallet transaction ID can only ever be claimed once.
+  @@unique([method, transactionId])
+  @@index([tenantId])
+  @@index([status, createdAt])
+  @@index([domainName])
+  @@map("domain_orders")
+}
+
+model RegisteredDomain {
+  id               String   @id @default(uuid()) @db.Uuid
+  tenantId         String   @map("tenant_id") @db.Uuid
+  storeId          String?  @map("store_id") @db.Uuid
+  name             String   @unique @db.Citext
+  registrar        String   @default("dynadot") @db.VarChar(32)
+  registeredAt     DateTime @map("registered_at")
+  expiresAt        DateTime @map("expires_at")
+  /// Registrar renewal price per year (USD) when it was registered; renewals quote from it.
+  renewUsd         Decimal? @map("renew_usd") @db.Decimal(10, 2)
+  /// Days-before-expiry of the last reminder email (30, 7 or 1), so each is sent once.
+  lastReminderDays Int?     @map("last_reminder_days")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  store  Store?        @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  orders DomainOrder[]
+
+  @@index([tenantId])
+  @@index([expiresAt])
+  @@map("registered_domains")
+}
+
+enum MarketingBlogPostStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// Platform marketing blog on ecomesta.com. English is the source of truth;
+/// Bangla fields are a cached auto-translation keyed by bnSourceHash.
+model MarketingBlogPost {
+  id              String                   @id @default(uuid()) @db.Uuid
+  slug            String                   @unique @db.VarChar(120)
+  status          MarketingBlogPostStatus  @default(DRAFT)
+  category        String                   @db.VarChar(64)
+  readingMinutes  Int                      @default(5) @map("reading_minutes")
+  title           String                   @db.VarChar(160)
+  description     String                   @db.VarChar(320)
+  intro           String                   @db.Text
+  /// Ordered content blocks (or legacy section objects until rewritten).
+  sections        Json
+  related         Json                     @default("[]")
+  authorName      String                   @default("Ecomesta Team") @map("author_name") @db.VarChar(120)
+  tags            Json                     @default("[]")
+  coverImageUrl   String?                  @map("cover_image_url") @db.VarChar(500)
+  publishedAt     DateTime?                @map("published_at") @db.Date
+  modifiedAt      DateTime                 @default(now()) @map("modified_at") @db.Date
+  bnTitle         String?                  @map("bn_title") @db.VarChar(160)
+  bnDescription   String?                  @map("bn_description") @db.VarChar(320)
+  bnIntro         String?                  @map("bn_intro") @db.Text
+  bnSections      Json?                    @map("bn_sections")
+  bnRelated       Json?                    @map("bn_related")
+  bnTranslatedAt  DateTime?                @map("bn_translated_at")
+  bnSourceHash    String?                  @map("bn_source_hash") @db.VarChar(64)
+  createdAt       DateTime                 @default(now()) @map("created_at")
+  updatedAt       DateTime                 @updatedAt @map("updated_at")
+
+  @@index([status, publishedAt])
+  @@index([category])
+  @@map("marketing_blog_posts")
 }

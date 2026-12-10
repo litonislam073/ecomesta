@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, StoreStatus } from '@prisma/client';
 import type { Request } from 'express';
 import {
@@ -33,6 +33,8 @@ export class AdminStoresService {
     const where: Prisma.StoreWhereInput = {};
     if (query.status) where.status = query.status;
     if (query.tenantId) where.tenantId = query.tenantId;
+    if (query.deleted === 'live') where.deletedAt = null;
+    if (query.deleted === 'deleted') where.deletedAt = { not: null };
     const search = query.search?.trim();
     if (search) {
       where.OR = [
@@ -52,6 +54,8 @@ export class AdminStoresService {
           name: true,
           slug: true,
           status: true,
+          deletedAt: true,
+          deletedSlug: true,
           currency: true,
           createdAt: true,
           updatedAt: true,
@@ -68,71 +72,74 @@ export class AdminStoresService {
   }
 
   async getOne(actingUserId: string, storeId: string) {
-    await this.authorization.assertSuperAdmin(actingUserId);
-
-    const store = await this.prisma.store.findUnique({
-      where: { id: storeId },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        description: true,
-        status: true,
-        currency: true,
-        timezone: true,
-        locale: true,
-        createdAt: true,
-        updatedAt: true,
-        tenant: TENANT_SUMMARY_SELECT,
-        memberships: {
-          select: {
-            id: true,
-            role: true,
-            status: true,
-            createdAt: true,
-            user: {
-              select: {
-                id: true,
-                email: true,
-                firstName: true,
-                lastName: true,
-                status: true,
+    const [store] = await Promise.all([
+      this.prisma.store.findUnique({
+        where: { id: storeId },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          description: true,
+          status: true,
+          deletedAt: true,
+          deletedSlug: true,
+          currency: true,
+          timezone: true,
+          locale: true,
+          createdAt: true,
+          updatedAt: true,
+          tenant: TENANT_SUMMARY_SELECT,
+          memberships: {
+            select: {
+              id: true,
+              role: true,
+              status: true,
+              createdAt: true,
+              user: {
+                select: {
+                  id: true,
+                  email: true,
+                  firstName: true,
+                  lastName: true,
+                  status: true,
+                },
               },
             },
+            orderBy: { createdAt: 'asc' },
           },
-          orderBy: { createdAt: 'asc' },
-        },
-        domains: {
-          select: {
-            id: true,
-            hostname: true,
-            type: true,
-            status: true,
-            isPrimary: true,
-            verifiedAt: true,
+          domains: {
+            select: {
+              id: true,
+              hostname: true,
+              type: true,
+              status: true,
+              isPrimary: true,
+              verifiedAt: true,
+            },
+            orderBy: { createdAt: 'asc' },
           },
-          orderBy: { createdAt: 'asc' },
-        },
-        // Live theme, not the merchant's unpublished selection.
-        storeThemes: {
-          where: { publishedAt: { not: null } },
-          orderBy: LIVE_STORE_THEME_ORDER,
-          take: 1,
-          select: {
-            publishedAt: true,
-            theme: { select: { name: true, slug: true } },
+          // Live theme, not the merchant's unpublished selection.
+          storeThemes: {
+            where: { publishedAt: { not: null } },
+            orderBy: LIVE_STORE_THEME_ORDER,
+            take: 1,
+            select: {
+              publishedAt: true,
+              theme: { select: { name: true, slug: true } },
+            },
+          },
+          _count: {
+            select: {
+              products: true,
+              customers: true,
+              orders: true,
+              inventoryItems: true,
+            },
           },
         },
-        _count: {
-          select: {
-            products: true,
-            customers: true,
-            orders: true,
-            inventoryItems: true,
-          },
-        },
-      },
-    });
+      }),
+      this.authorization.assertSuperAdmin(actingUserId),
+    ]);
     if (!store) {
       throw new NotFoundException('Store not found');
     }
@@ -172,10 +179,13 @@ export class AdminStoresService {
 
     const existing = await this.prisma.store.findUnique({
       where: { id: storeId },
-      select: { id: true, slug: true, status: true, tenantId: true },
+      select: { id: true, slug: true, status: true, tenantId: true, deletedAt: true },
     });
     if (!existing) {
       throw new NotFoundException('Store not found');
+    }
+    if (existing.deletedAt) {
+      throw new ConflictException('This store is deleted. Restore it before changing its status.');
     }
 
     const store = await this.prisma.store.update({

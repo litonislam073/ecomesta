@@ -19,6 +19,7 @@ import {
   isPlatformControlHostname,
   platformSubdomainHostname,
   platformSubdomainSlug,
+  registeredHostnameAliases,
   validateHostname,
 } from './domain-normalize';
 
@@ -65,6 +66,12 @@ const STORE_SELECT = {
 export class StoreDomainResolver {
   readonly platformRootDomain: string;
 
+  /** Host merchants point a custom domain's CNAME at (`DOMAIN_CNAME_TARGET`, else the platform root). */
+  readonly cnameTarget: string;
+
+  /** Public IPv4 for apex A records (`DOMAIN_A_RECORD_TARGET`); null when not configured. */
+  readonly aRecordTarget: string | null;
+
   private readonly allowLocalHostnames: boolean;
 
   private readonly webUrl: string;
@@ -79,6 +86,10 @@ export class StoreDomainResolver {
     )
       .trim()
       .toLowerCase();
+    this.cnameTarget =
+      config.get<string>('DOMAIN_CNAME_TARGET')?.trim().toLowerCase() ||
+      this.platformRootDomain;
+    this.aRecordTarget = config.get<string>('DOMAIN_A_RECORD_TARGET')?.trim() || null;
     this.allowLocalHostnames =
       config.get<string>('NODE_ENV') !== 'production';
     this.webUrl = config.get<string>('WEB_URL') ?? 'http://localhost:3000';
@@ -233,8 +244,12 @@ export class StoreDomainResolver {
   }
 
   async invalidateHostname(hostname: string): Promise<void> {
+    const keys = registeredHostnameAliases(hostname).map(domainResolutionCacheKey);
+    if (keys.length === 0) {
+      return;
+    }
     try {
-      await this.redis.getClient().del(domainResolutionCacheKey(hostname));
+      await this.redis.getClient().del(...keys);
     } catch {
       // Best-effort; the 60s TTL bounds staleness.
     }
@@ -249,9 +264,13 @@ export class StoreDomainResolver {
       where: { storeId },
       select: { hostname: true },
     });
-    const keys = rows.map((row) =>
-      domainResolutionCacheKey(row.hostname.toLowerCase()),
-    );
+    const hosts = new Set<string>();
+    for (const row of rows) {
+      for (const alias of registeredHostnameAliases(row.hostname.toLowerCase())) {
+        hosts.add(alias);
+      }
+    }
+    const keys = [...hosts].map(domainResolutionCacheKey);
     if (keys.length === 0) {
       return;
     }
@@ -267,9 +286,14 @@ export class StoreDomainResolver {
   private async resolveRegisteredDomain(
     host: string,
   ): Promise<ResolvedStorefront | null> {
-    const domain = await this.prisma.domain.findFirst({
+    const candidates = registeredHostnameAliases(host);
+    if (candidates.length === 0) {
+      return null;
+    }
+
+    const rows = await this.prisma.domain.findMany({
       where: {
-        hostname: host,
+        hostname: { in: candidates },
         status: DomainStatus.ACTIVE,
         store: {
           status: StoreStatus.ACTIVE,
@@ -283,6 +307,13 @@ export class StoreDomainResolver {
         store: { select: STORE_SELECT },
       },
     });
+    // Prefer the exact Host header when both apex and www are registered.
+    const domain =
+      candidates
+        .map((candidate) =>
+          rows.find((row) => row.hostname.toLowerCase() === candidate),
+        )
+        .find(Boolean) ?? null;
     if (!domain) {
       return null;
     }

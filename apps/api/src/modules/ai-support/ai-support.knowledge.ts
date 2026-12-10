@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { MarketingBlogPostStatus } from '@prisma/client';
 import {
   ALL_FAQS,
   BLOG_POSTS,
@@ -6,11 +7,18 @@ import {
   PAYMENT_PAGES,
   SHIPPING_PAGES,
   SOLUTION_PAGES,
+  blogPosts,
+  coerceBlogBlocks,
   contentPath,
+  faqGroups,
+  flattenBlogBlocks,
+  pagesForHub,
+  sectionsToBlocks,
   type ContentPage,
   type ContentSection,
 } from '@ecomesta/utils/marketing-content';
 import { BILLING_CYCLES, PAYMENT_GRACE_DAYS } from '@ecomesta/utils';
+import { PrismaService } from '../../prisma/prisma.service';
 import { DEFAULT_PLANS } from '../billing/plan-defaults';
 
 /** One retrievable piece of Ecomesta knowledge. */
@@ -73,26 +81,53 @@ function sectionText(section: ContentSection): string {
   ].join('\n');
 }
 
-function pageChunks(page: ContentPage): KnowledgeChunk[] {
+function pageChunks(page: ContentPage, idPrefix = ''): KnowledgeChunk[] {
   const path = contentPath(page);
+  const prefix = idPrefix ? `${idPrefix}-` : '';
   const chunks: KnowledgeChunk[] = [
     {
-      id: `${page.hub}-${page.slug}`,
+      id: `${prefix}${page.hub}-${page.slug}`,
       title: page.name,
       path,
       text: [page.h1, page.intro, ...page.highlights.map((item) => `- ${item}`)].join('\n'),
     },
     ...page.sections.map((section, index) => ({
-      id: `${page.hub}-${page.slug}-${index}`,
+      id: `${prefix}${page.hub}-${page.slug}-${index}`,
       title: `${page.name}: ${section.heading}`,
       path,
       text: sectionText(section),
     })),
   ];
   for (const [index, faq] of (page.faqs ?? []).entries()) {
-    chunks.push({ id: `${page.hub}-${page.slug}-faq-${index}`, title: faq.question, path, text: faq.answer });
+    chunks.push({
+      id: `${prefix}${page.hub}-${page.slug}-faq-${index}`,
+      title: faq.question,
+      path,
+      text: faq.answer,
+    });
   }
   return chunks;
+}
+
+/** Multi-word Bangla / Banglish intents → English retrieval terms. */
+const PHRASE_EXPANSIONS: { match: RegExp; expand: string }[] = [
+  { match: /স্টোর\s*খুল|দোকান\s*খুল|সাইন\s*আপ|অ্যাকাউন্ট\s*খুল|dokan\s*khul|store\s*khul/i, expand: 'sign up store trial register' },
+  { match: /ডোমেইন\s*যুক্ত|কাস্টম\s*ডোমেইন|নিজের\s*ডোমেইন|domain\s*jugto|custom\s*domain/i, expand: 'custom domain DNS connect' },
+  { match: /প্ল্যান\s*দাম|কত\s*টাকা|দাম\s*কত|plan\s*er\s*dam|dam\s*koto/i, expand: 'pricing plan price' },
+  { match: /পেমেন্ট\s*নিশ্চিত|ট্রানজেকশন|payment\s*confirm|transaction/i, expand: 'subscription payment Plan billing' },
+  { match: /কুরিয়ার|পার্সেল\s*বুক|courier|parcel\s*book/i, expand: 'courier Steadfast Pathao shipping' },
+  { match: /থিম\s*কাস্টম|থিম\s*এডিট|theme\s*custom|theme\s*edit/i, expand: 'theme editor customize' },
+  { match: /ল্যান্ডিং\s*পেজ|landing\s*page/i, expand: 'landing pages Marketing' },
+  { match: /ফ্রি\s*ট্রায়াল|free\s*trial|ট্রায়াল/i, expand: 'free trial sign up' },
+  { match: /অর্ডার\s*ট্র্যাক|track\s*order|ট্র্যাকিং/i, expand: 'track order phone reference' },
+];
+
+function expandQuery(query: string): string {
+  const extras: string[] = [];
+  for (const { match, expand } of PHRASE_EXPANSIONS) {
+    if (match.test(query)) extras.push(expand);
+  }
+  return extras.length ? `${query} ${extras.join(' ')}` : query;
 }
 
 /** Bangla / Banglish words mapped to the English terms the content uses. */
@@ -168,6 +203,15 @@ const SYNONYMS: Record<string, string[]> = {
   ক্যাটাগরি: ['category', 'categories'],
   landing: ['landing', 'pages'],
   trial: ['trial', 'free', 'sign'],
+  খুলব: ['sign', 'store', 'create'],
+  খুলতে: ['sign', 'store', 'create'],
+  যুক্ত: ['connect', 'domain', 'add'],
+  কিভাবে: ['how'],
+  কীভাবে: ['how'],
+  সাইন: ['sign', 'register'],
+  অ্যাকাউন্ট: ['account', 'sign'],
+  বিলিং: ['billing', 'payment', 'plan'],
+  সাবস্ক্রিপশন: ['subscription', 'plan', 'billing'],
 };
 
 const STOP_WORDS = new Set([
@@ -176,7 +220,7 @@ const STOP_WORDS = new Set([
 ]);
 
 function terms(text: string): string[] {
-  const words = text.toLowerCase().match(/[a-z0-9]+|[ঀ-৿]+/g) ?? [];
+  const words = expandQuery(text).toLowerCase().match(/[a-z0-9]+|[ঀ-৿]+/g) ?? [];
   const expanded: string[] = [];
   for (const word of words) {
     if (STOP_WORDS.has(word)) continue;
@@ -186,28 +230,137 @@ function terms(text: string): string[] {
   return expanded;
 }
 
+function blogChunksFromPosts(
+  posts: Array<{
+    slug: string;
+    title: string;
+    blocks: ReturnType<typeof coerceBlogBlocks>;
+  }>,
+  idPrefix = 'blog',
+): KnowledgeChunk[] {
+  return posts.flatMap((post) => {
+    const chunks: KnowledgeChunk[] = [];
+    let currentTitle = post.title;
+    let currentParts: string[] = [post.title];
+    let partIndex = 0;
+
+    const flush = () => {
+      const text = currentParts.join('\n').trim();
+      if (!text) return;
+      chunks.push({
+        id: `${idPrefix}-${post.slug}-${partIndex}`,
+        title: currentTitle,
+        path: `/blog/${post.slug}`,
+        text,
+      });
+      partIndex += 1;
+      currentParts = [];
+    };
+
+    for (const block of post.blocks) {
+      if (block.type === 'heading') {
+        flush();
+        currentTitle = `${post.title}: ${block.text}`;
+        currentParts = [block.text];
+        continue;
+      }
+      const piece = flattenBlogBlocks([block]);
+      if (piece) currentParts.push(piece);
+    }
+    flush();
+    return chunks;
+  });
+}
+
 /** Retrieval over the public website content plus the platform facts. */
 @Injectable()
-export class AiSupportKnowledge {
-  readonly chunks: KnowledgeChunk[];
-  private readonly index: { chunk: KnowledgeChunk; title: string; body: string }[];
+export class AiSupportKnowledge implements OnModuleInit {
+  private readonly logger = new Logger(AiSupportKnowledge.name);
+  chunks: KnowledgeChunk[];
+  private index: { chunk: KnowledgeChunk; title: string; body: string }[];
 
-  constructor() {
-    const pages = [...FEATURE_PAGES, ...PAYMENT_PAGES, ...SHIPPING_PAGES, ...SOLUTION_PAGES];
-    this.chunks = [
+  constructor(private readonly prisma?: PrismaService) {
+    this.chunks = this.buildChunks(
+      BLOG_POSTS.map((post) => ({
+        slug: post.slug,
+        title: post.title,
+        blocks: sectionsToBlocks(post.sections),
+      })),
+      blogPosts('bn').map((post) => ({
+        slug: post.slug,
+        title: post.title,
+        blocks: sectionsToBlocks(post.sections),
+      })),
+    );
+    this.index = this.buildIndex(this.chunks);
+  }
+
+  async onModuleInit() {
+    if (!this.prisma) return;
+    try {
+      const published = await this.prisma.marketingBlogPost.findMany({
+        where: { status: MarketingBlogPostStatus.PUBLISHED },
+        orderBy: [{ publishedAt: 'desc' }, { modifiedAt: 'desc' }],
+      });
+      if (!published.length) return;
+      const enPosts = published.map((post) => ({
+        slug: post.slug,
+        title: post.title,
+        blocks: coerceBlogBlocks(post.sections),
+      }));
+      const bnPosts = published
+        .filter((post) => post.bnTitle && post.bnSections)
+        .map((post) => ({
+          slug: post.slug,
+          title: post.bnTitle as string,
+          blocks: coerceBlogBlocks(post.bnSections),
+        }));
+      this.chunks = this.buildChunks(enPosts, bnPosts);
+      this.index = this.buildIndex(this.chunks);
+      this.logger.log(`Loaded ${enPosts.length} published blog posts into AI knowledge`);
+    } catch (err) {
+      this.logger.warn(
+        `Could not load marketing blog posts for AI knowledge; using static seed (${
+          err instanceof Error ? err.message : 'unknown error'
+        })`,
+      );
+    }
+  }
+
+  private buildChunks(
+    enPosts: Array<{ slug: string; title: string; blocks: ReturnType<typeof coerceBlogBlocks> }>,
+    bnPosts: Array<{ slug: string; title: string; blocks: ReturnType<typeof coerceBlogBlocks> }>,
+  ): KnowledgeChunk[] {
+    const pagesEn = [...FEATURE_PAGES, ...PAYMENT_PAGES, ...SHIPPING_PAGES, ...SOLUTION_PAGES];
+    const pagesBn = (['features', 'payments', 'shipping', 'solutions'] as const).flatMap((hub) =>
+      pagesForHub(hub, 'bn'),
+    );
+    const faqBn = faqGroups('bn').flatMap((group, groupIndex) =>
+      group.items.map((faq, index) => ({
+        id: `faq-bn-${groupIndex}-${index}`,
+        title: faq.question,
+        path: '/faq',
+        text: faq.answer,
+      })),
+    );
+    return [
       ...platformFacts(),
-      ...pages.flatMap(pageChunks),
-      ...ALL_FAQS.map((faq, index) => ({ id: `faq-${index}`, title: faq.question, path: '/faq', text: faq.answer })),
-      ...BLOG_POSTS.flatMap((post) =>
-        post.sections.map((section, index) => ({
-          id: `blog-${post.slug}-${index}`,
-          title: `${post.title}: ${section.heading}`,
-          path: `/blog/${post.slug}`,
-          text: sectionText(section),
-        })),
-      ),
+      ...pagesEn.flatMap((page) => pageChunks(page)),
+      ...pagesBn.flatMap((page) => pageChunks(page, 'bn')),
+      ...ALL_FAQS.map((faq, index) => ({
+        id: `faq-${index}`,
+        title: faq.question,
+        path: '/faq',
+        text: faq.answer,
+      })),
+      ...faqBn,
+      ...blogChunksFromPosts(enPosts),
+      ...blogChunksFromPosts(bnPosts, 'blog-bn'),
     ].filter((chunk) => chunk.text.trim().length > 0);
-    this.index = this.chunks.map((chunk) => ({
+  }
+
+  private buildIndex(chunks: KnowledgeChunk[]) {
+    return chunks.map((chunk) => ({
       chunk,
       title: chunk.title.toLowerCase(),
       body: `${chunk.title}\n${chunk.text}`.toLowerCase(),

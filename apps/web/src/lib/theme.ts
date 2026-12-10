@@ -59,6 +59,40 @@ export function safeColor(value: string | undefined | null): string | undefined 
   return color(value?.trim() ?? undefined) ?? undefined;
 }
 
+/** Relative luminance 0–1 for a validated hex (`#rgb` / `#rrggbb`). */
+export function hexLuminance(hex: string): number {
+  const full = expandHex(hex.toLowerCase());
+  const channel = (offset: number) => {
+    const value = Number.parseInt(full.slice(offset, offset + 2), 16) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+}
+
+/**
+ * Text colour over a darkened photo hero. Dark merchant colours (common when the
+ * banner was edited without an image) fall back so the copy stays readable.
+ */
+export function overlayTextColor(
+  configured: string | undefined | null,
+  fallback: string,
+): string {
+  const chosen = safeColor(configured);
+  if (!chosen || hexLuminance(chosen) < 0.45) {
+    return fallback;
+  }
+  return chosen;
+}
+
+/** Theme copy that still has letters/numbers — ignores `,` / `'` leftovers. */
+export function meaningfulCopy(value: string | undefined | null): string | null {
+  const text = value?.trim() ?? '';
+  if (!text || !/[\p{L}\p{N}]/u.test(text)) {
+    return null;
+  }
+  return text;
+}
+
 function expandHex(hex: string): string {
   if (hex.length === 4) {
     return `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`;

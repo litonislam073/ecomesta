@@ -53,7 +53,7 @@ const COPY: Record<MarketingLocale, ComparisonCopy> = {
     eyebrow: 'Ecomesta vs Shopify',
     title: 'The Shopify alternative built for selling in Bangladesh',
     intro:
-      'Shopify is a great global platform, but selling in Bangladesh means taka prices, Cash on Delivery, bKash and Nagad, local couriers and delivery charges by district. Here is an honest comparison to help you choose.',
+      'Shopify is a great global platform, but selling in Bangladesh means taka prices, Cash on Delivery, SSLCommerz online payments, local couriers and delivery charges by district. Here is an honest comparison to help you choose.',
     primary: 'Create Your Store',
     secondary: 'See prices',
     verdictTitle: 'The short version',
@@ -134,11 +134,11 @@ const COPY: Record<MarketingLocale, ComparisonCopy> = {
       {
         question: 'Can I move my Shopify store to Ecomesta?',
         answer:
-          'Yes, but there is no automatic import yet. You add your categories and products in the dashboard, set up delivery and payments, then point your domain to Ecomesta on the Growth or Business plan.',
+          'Yes, but there is no automatic import yet. You add your categories and products in the dashboard, set up delivery and payments, then point your domain to Ecomesta.',
       },
       {
         question: 'Can I keep my own domain?',
-        answer: 'Yes, on the Growth and Business plans you can connect a domain you own. Every store also gets a free Ecomesta web address.',
+        answer: 'Yes, on every plan you can connect a domain you own. Every store also gets a free Ecomesta web address.',
       },
       {
         question: 'Can I sell to customers abroad with Ecomesta?',
@@ -155,7 +155,7 @@ const COPY: Record<MarketingLocale, ComparisonCopy> = {
     eyebrow: 'Ecomesta বনাম Shopify',
     title: 'বাংলাদেশে বিক্রির জন্য বানানো Shopify-র বিকল্প',
     intro:
-      'Shopify বিশ্বজুড়ে চমৎকার একটি প্ল্যাটফর্ম, কিন্তু বাংলাদেশে বিক্রি মানে টাকায় দাম, ক্যাশ অন ডেলিভারি, bKash আর Nagad, দেশের কুরিয়ার আর জেলা অনুযায়ী ডেলিভারি চার্জ। বাছাই করতে সাহায্যের জন্য এখানে একটি সৎ তুলনা দেওয়া হলো।',
+      'Shopify বিশ্বজুড়ে চমৎকার একটি প্ল্যাটফর্ম, কিন্তু বাংলাদেশে বিক্রি মানে টাকায় দাম, ক্যাশ অন ডেলিভারি, SSLCommerz অনলাইন পেমেন্ট, দেশের কুরিয়ার আর জেলা অনুযায়ী ডেলিভারি চার্জ। বাছাই করতে সাহায্যের জন্য এখানে একটি সৎ তুলনা দেওয়া হলো।',
     primary: 'স্টোর খুলুন',
     secondary: 'দাম দেখুন',
     verdictTitle: 'সংক্ষেপে',
@@ -224,11 +224,11 @@ const COPY: Record<MarketingLocale, ComparisonCopy> = {
       },
       {
         question: 'আমার Shopify স্টোর কি Ecomesta-য় আনা যাবে?',
-        answer: 'হ্যাঁ, তবে এখনো নিজে থেকে আনার সুবিধা নেই। ড্যাশবোর্ডে ক্যাটাগরি আর প্রোডাক্ট যোগ করুন, ডেলিভারি আর পেমেন্ট সেট করুন, তারপর Growth বা Business প্যাকেজে আপনার ডোমেইন Ecomesta-য় আনুন।',
+        answer: 'হ্যাঁ, তবে এখনো নিজে থেকে আনার সুবিধা নেই। ড্যাশবোর্ডে ক্যাটাগরি আর প্রোডাক্ট যোগ করুন, ডেলিভারি আর পেমেন্ট সেট করুন, তারপর আপনার ডোমেইন Ecomesta-য় আনুন।',
       },
       {
         question: 'নিজের ডোমেইন কি রাখা যাবে?',
-        answer: 'হ্যাঁ, Growth আর Business প্যাকেজে নিজের ডোমেইন যুক্ত করা যায়। প্রতিটি স্টোর একটি ফ্রি Ecomesta ওয়েব ঠিকানাও পায়।',
+        answer: 'হ্যাঁ, সব প্যাকেজে নিজের ডোমেইন যুক্ত করা যায়। প্রতিটি স্টোর একটি ফ্রি Ecomesta ওয়েব ঠিকানাও পায়।',
       },
       {
         question: 'Ecomesta দিয়ে কি বিদেশের কাস্টমারের কাছে বিক্রি করা যায়?',

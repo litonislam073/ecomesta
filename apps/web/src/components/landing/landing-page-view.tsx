@@ -6,6 +6,7 @@ import type { PublicStore } from '@ecomesta/types';
 import type { LandingTemplateKey } from '@ecomesta/utils';
 import { StoreTagInstaller, StoreTracking } from '@/components/storefront/store-tracking';
 import type { PublicLandingPage } from '@/lib/landing';
+import { StorefrontI18nProvider } from '@/lib/storefront-i18n-context';
 import { storeLang } from '@/lib/store-seo';
 import { trackViewItem } from '@/lib/tracking';
 import { LandingProvider, useLanding } from './landing-context';
@@ -72,6 +73,7 @@ function ViewTracker() {
 export function LandingPageView({ page, store }: { page: PublicLandingPage; store: PublicStore }) {
   const Template = TEMPLATES[page.template];
   return (
+    <StorefrontI18nProvider store={store}>
     <LandingProvider page={page} store={store}>
       {page.preview ? null : <StoreTagInstaller tracking={store.tracking} storeSlug={store.slug} />}
       <div lang={storeLang(store)} style={landingThemeStyle(page.template, page.content.colors) as CSSProperties} className="min-h-screen">
@@ -86,5 +88,6 @@ export function LandingPageView({ page, store }: { page: PublicLandingPage; stor
         </Suspense>
       )}
     </LandingProvider>
+    </StorefrontI18nProvider>
   );
 }

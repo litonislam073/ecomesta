@@ -315,6 +315,73 @@ function startBusiness(): string {
   ${sparkle(560, 360, 0.8, C.green)}`;
 }
 
+/** Parcel handed over successfully — fewer COD refusals / returns. */
+function reduceCodReturns(): string {
+  const id = 'returns';
+  return `${background(id, C.greenTint, C.tint)}
+  ${truck(120, 340, 1.1)}
+  ${parcel(520, 280, 1.35)}
+  ${parcel(660, 340, 0.95)}
+  ${checklist(id, 780, 130, 340, 4, 4)}
+  <circle cx="620" cy="200" r="52" fill="${C.green}"/>
+  <path d="M596 200 l16 16 l30 -32" stroke="${C.white}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  ${pin(470, 470, 0.9, C.blue)}
+  ${sparkle(200, 140, 1.2, C.amber)}
+  ${sparkle(1080, 480, 1, C.green)}`;
+}
+
+/** Desktop + phone storefront preview — theme / homepage customization. */
+function themeCustomize(): string {
+  const id = 'theme';
+  const desktopBody = `
+    <rect x="300" y="210" width="380" height="110" rx="14" fill="${C.blueDeep}"/>
+    <rect x="320" y="230" width="160" height="14" rx="7" fill="${C.white}" fill-opacity="0.9"/>
+    <rect x="320" y="256" width="220" height="10" rx="5" fill="${C.white}" fill-opacity="0.45"/>
+    <rect x="320" y="280" width="100" height="24" rx="12" fill="${C.amber}"/>
+    <rect x="300" y="340" width="118" height="90" rx="14" fill="${C.greenTint}"/>
+    <rect x="430" y="340" width="118" height="90" rx="14" fill="${C.tintStrong}"/>
+    <rect x="560" y="340" width="118" height="90" rx="14" fill="${C.greenTint}"/>`;
+  const phoneScreen = `
+    <rect x="904" y="210" width="152" height="70" rx="12" fill="${C.blue}"/>
+    <rect x="916" y="224" width="90" height="10" rx="5" fill="${C.white}" fill-opacity="0.9"/>
+    <rect x="916" y="244" width="70" height="20" rx="10" fill="${C.amber}"/>
+    <rect x="904" y="296" width="70" height="70" rx="12" fill="${C.greenTint}"/>
+    <rect x="986" y="296" width="70" height="70" rx="12" fill="${C.tintStrong}"/>
+    <rect x="904" y="380" width="152" height="70" rx="12" fill="${C.tint}"/>`;
+  return `${background(id, C.tintStrong, C.greenTint)}
+  ${browser(id, 270, 130, 440, 360, desktopBody)}
+  ${phone(id, 880, 160, 176, 360, phoneScreen)}
+  <circle cx="200" cy="200" r="28" fill="${C.coral}"/>
+  <circle cx="200" cy="270" r="28" fill="${C.blue}"/>
+  <circle cx="200" cy="340" r="28" fill="${C.green}"/>
+  <circle cx="200" cy="410" r="28" fill="${C.amber}"/>
+  ${sparkle(230, 120, 1.2, C.amber)}
+  ${sparkle(1080, 140, 1, C.green)}`;
+}
+
+/** Browser address bar + lock — connecting your own domain. */
+function customDomain(): string {
+  const id = 'domain';
+  const body = `
+    <rect x="300" y="220" width="380" height="44" rx="14" fill="${C.tint}"/>
+    <circle cx="328" cy="242" r="10" fill="${C.green}"/>
+    <path d="M323 242 l4 4 l8 -10" stroke="${C.white}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="352" y="232" width="220" height="16" rx="8" fill="${C.navy}" fill-opacity="0.8"/>
+    <rect x="300" y="290" width="380" height="220" rx="16" fill="${C.greenTint}"/>
+    <rect x="330" y="320" width="200" height="18" rx="9" fill="${C.navy}" fill-opacity="0.7"/>
+    <rect x="330" y="354" width="280" height="12" rx="6" fill="${C.line}"/>
+    <rect x="330" y="380" width="240" height="12" rx="6" fill="${C.line}"/>
+    <rect x="330" y="430" width="140" height="40" rx="14" fill="${C.blueDeep}"/>`;
+  return `${background(id, C.tintStrong, C.tint)}
+  ${browser(id, 270, 140, 440, 400, body)}
+  ${checklist(id, 780, 160, 340, 4, 3)}
+  <circle cx="980" cy="480" r="70" fill="${C.blue}" fill-opacity="0.15"/>
+  <circle cx="980" cy="480" r="48" fill="none" stroke="${C.blueDeep}" stroke-width="10"/>
+  <path d="M980 432 v96 M932 480 h96" stroke="${C.blueDeep}" stroke-width="8" stroke-linecap="round"/>
+  ${sparkle(220, 130, 1.3, C.amber)}
+  ${sparkle(1100, 200, 1, C.green)}`;
+}
+
 function generic(): string {
   const id = 'blog';
   const body = `
@@ -334,6 +401,9 @@ const COVERS: Record<string, () => string> = {
   'cash-on-delivery-vs-online-payment': codVsOnline,
   'facebook-page-to-online-store': facebookToStore,
   'how-to-start-online-business-bangladesh': startBusiness,
+  'reduce-cod-returns-bangladesh': reduceCodReturns,
+  'connect-custom-domain-online-store-bangladesh': customDomain,
+  'customize-online-store-theme-bangladesh': themeCustomize,
 };
 
 /** The cover illustration of a post as an SVG document. */
@@ -343,7 +413,8 @@ export function blogCoverSvg(slug: string): string {
 }
 
 /** The cover as a data URI for `<img src>`, so it ships inside the static page. */
-export function blogCoverDataUri(slug: string): string {
+export function blogCoverDataUri(slug: string, coverImageUrl?: string | null): string {
+  if (coverImageUrl?.trim()) return coverImageUrl.trim();
   return `data:image/svg+xml;base64,${Buffer.from(blogCoverSvg(slug)).toString('base64')}`;
 }
 

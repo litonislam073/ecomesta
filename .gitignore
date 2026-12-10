@@ -52,8 +52,10 @@ apps/api/prisma/*.db-journal
 # Misc
 tmp/
 temp/
+.tmp/
 .turbo/
 *.pem
+var/
 
 # Local temp secrets
 .pg-dev-password.tmp

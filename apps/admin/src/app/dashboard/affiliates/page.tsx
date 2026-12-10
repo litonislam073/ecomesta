@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type {
   AdminAffiliateCommissionItem,
   AdminAffiliateItem,
@@ -17,8 +17,10 @@ import { useToast } from '@/components/ui/toast';
 import { formatDate, formatDateTime, humanApiError } from '@/lib/admin-utils';
 import { refreshAdminBadges } from '@/lib/admin-badges';
 import { api } from '@/lib/api-client';
+import { useQueryTab } from '@/lib/use-query-tab';
 
-type Tab = 'affiliates' | 'payouts' | 'commissions' | 'settings';
+const AFFILIATE_TABS = ['affiliates', 'payouts', 'commissions', 'settings'] as const;
+type Tab = (typeof AFFILIATE_TABS)[number];
 
 const TABS: { value: Tab; label: string }[] = [
   { value: 'affiliates', label: 'Affiliates' },
@@ -112,7 +114,15 @@ function ReasonForm({
 }
 
 export default function AdminAffiliatesPage() {
-  const [tab, setTab] = useState<Tab>('affiliates');
+  return (
+    <Suspense fallback={<LoadingState label="Loading affiliates" />}>
+      <AffiliatesView />
+    </Suspense>
+  );
+}
+
+function AffiliatesView() {
+  const [tab, setTab] = useQueryTab(AFFILIATE_TABS, 'affiliates');
   return (
     <div className="space-y-6">
       <PageHeader
@@ -148,18 +158,25 @@ export default function AdminAffiliatesPage() {
 function useList<T>(path: string, errorLabel: string) {
   const [items, setItems] = useState<T[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Only the latest request may write state, so a slow response for a previous
+  // filter can never overwrite (or leave stuck) the current one.
+  const latest = useRef(0);
   const load = useCallback(async () => {
+    const id = ++latest.current;
     setError(null);
     try {
       const res = await api.get<{ success: true; data: { items: T[] } }>(path);
-      setItems(res.data.items);
+      if (id === latest.current) setItems(res.data.items);
     } catch (err) {
-      setError(humanApiError(err, errorLabel));
+      if (id === latest.current) setError(humanApiError(err, errorLabel));
     }
   }, [path, errorLabel]);
   useEffect(() => {
     setItems(null);
     void load();
+    return () => {
+      latest.current += 1;
+    };
   }, [load]);
   return { items, error, load };
 }

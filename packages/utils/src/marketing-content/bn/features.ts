@@ -24,7 +24,7 @@ export const FEATURE_PAGES_BN: ContentPage[] = [
       {
         heading: 'সাইন-আপ থেকে প্রথম অর্ডার',
         paragraphs: [
-          'স্টোরের নাম আর ঠিকানা দিয়ে সাইন-আপ করুন, প্যাকেজ আর মেয়াদ বেছে নিন, আর শেষ ধাপে bKash, Nagad, Rocket বা Upay দিয়ে পেমেন্ট করুন। স্টোর সাথে সাথেই বাংলাদেশি টাকা আর Asia/Dhaka সময় দিয়ে তৈরি হয়, তাই Ecomesta টিম পেমেন্ট নিশ্চিত করার সময়েই (সাধারণত কয়েক ঘণ্টার মধ্যে) আপনি প্রোডাক্ট যোগ করা শুরু করতে পারেন। পেমেন্ট নিশ্চিত হলেই স্টোর কাস্টমারদের জন্য চালু হয়।',
+          'স্টোরের নাম আর ঠিকানা দিয়ে সাইন-আপ করুন, প্যাকেজ আর মেয়াদ বেছে নিন, তারপর শেষ ধাপে bKash, Nagad, Rocket বা Upay দিয়ে পেমেন্ট করুন — অথবা সেই প্যাকেজে ফ্রি ট্রায়াল থাকলে (প্যাকেজ পেজে ও সাইন-আপে দেখায়) ট্রায়াল শুরু করুন। পেমেন্ট জমা দিলে স্টোর সাথে সাথেই বাংলাদেশি টাকা আর Asia/Dhaka সময় দিয়ে তৈরি হয়, তাই আমাদের টিম পেমেন্ট নিশ্চিত করার সময়টুকুতে (সাধারণত কয়েক ঘণ্টা) আপনি প্রোডাক্ট যোগ করা শুরু করতে পারেন; নিশ্চিত হলে স্টোর কাস্টমারদের জন্য চালু হয়। ট্রায়ালে স্টোর সাথে সাথে চালু হয়, আর ট্রায়াল শেষের আগে টাকা দিতে হয়।',
         ],
         flow: ['স্টোর তৈরি করুন', 'স্টোর সাজান', 'প্রোডাক্ট যোগ করুন', 'পেমেন্ট সেট করুন', 'ডেলিভারি সেট করুন', 'বিক্রি শুরু করুন'],
       },
@@ -71,7 +71,7 @@ export const FEATURE_PAGES_BN: ContentPage[] = [
     related: [
       { href: '/features/store-customization', label: 'স্টোর ডিজাইন', description: 'ব্র্যান্ডের রং, ফন্ট, হিরো, হেডার আর ফুটার।' },
       { href: '/features/product-management', label: 'প্রোডাক্ট ম্যানেজমেন্ট', description: 'প্রোডাক্ট, ভ্যারিয়েন্ট আর ক্যাটাগরি।' },
-      { href: '/payments', label: 'পেমেন্ট', description: 'ক্যাশ অন ডেলিভারি, SSLCommerz আর Stripe।' },
+      { href: '/payments', label: 'পেমেন্ট', description: 'COD; SSLCommerz (Growth+); Stripe (Business)।' },
     ],
   },
   {
@@ -460,7 +460,7 @@ export const FEATURE_PAGES_BN: ContentPage[] = [
       'পেজেই অর্ডার ফর্ম: ক্যাশ অন ডেলিভারি বা অনলাইন পেমেন্ট',
       'আপনার ক্যাটালগ থেকে প্রোডাক্ট, দাম আর স্টক',
       'লাইভ এডিটর: লেখা, ছবি, রং, সেকশন, অফার টাইমার',
-      'Growth: ৫টি পেজ · Business: সীমাহীন',
+      'Growth: ৫টি পেজ · Business: যত খুশি',
     ],
     sections: [
       {
@@ -492,7 +492,7 @@ export const FEATURE_PAGES_BN: ContentPage[] = [
       },
       {
         heading: 'কোন প্যাকেজে আছে',
-        paragraphs: ['ল্যান্ডিং পেজ আছে Growth (৫টি পর্যন্ত) আর Business (সীমাহীন) প্যাকেজে। Starter-এ পেজটিতে Plan & billing থেকে আপগ্রেডের উপায় দেখায়।'],
+        paragraphs: ['ল্যান্ডিং পেজ আছে Growth (৫টি পর্যন্ত) আর Business (যত খুশি) প্যাকেজে। Starter-এ পেজটিতে Plan & billing থেকে আপগ্রেডের উপায় দেখায়।'],
       },
     ],
     faqs: [
@@ -505,7 +505,7 @@ export const FEATURE_PAGES_BN: ContentPage[] = [
         question: 'কাস্টমার কি সরাসরি ল্যান্ডিং পেজ থেকে অর্ডার দিতে পারেন?',
         answer: 'হ্যাঁ। পেজে আপনার ডেলিভারি চার্জ আর পেমেন্টের উপায়সহ নিজস্ব অর্ডার ফর্ম থাকে। অর্ডার Orders-এ আসে, আর Pixel ও Analytics কেনা রেকর্ড করে।',
       },
-      { question: 'কতগুলো ল্যান্ডিং পেজ বানানো যায়?', answer: 'Growth-এ ৫টি পর্যন্ত আর Business-এ সীমাহীন। Starter-এ ল্যান্ডিং পেজ নেই।' },
+      { question: 'কতগুলো ল্যান্ডিং পেজ বানানো যায়?', answer: 'Growth-এ ৫টি পর্যন্ত আর Business-এ যত খুশি। Starter-এ ল্যান্ডিং পেজ নেই।' },
     ],
     related: [
       { href: '/features/marketing-tracking', label: 'মার্কেটিং ও ট্র্যাকিং', description: 'বিজ্ঞাপনের জন্য Pixel আর Analytics।' },
@@ -541,8 +541,8 @@ export const FEATURE_PAGES_BN: ContentPage[] = [
         bullets: [
           'Default — সব প্যাকেজে ফ্রি',
           'Minimal — শান্ত, পরিচ্ছন্ন লেআউট, Growth আর Business-এ আছে',
-          'ShopEase — জোরালো হিরো, ক্যাটাগরি কার্ড আর আজকের অফারসহ প্রিমিয়াম থিম; Business-এ আছে, অন্য প্যাকেজে একবারের কেনাকাটা হিসেবে পাওয়া যায় (দাম ড্যাশবোর্ডে দেখায়, bKash, Nagad, Rocket বা Upay দিয়ে পেমেন্ট আর Ecomesta টিম নিশ্চিত করে)',
-          'Kenakata — চওড়া হিরো, ক্যাটাগরি কার্ড, অফার আর নতুন প্রোডাক্টসহ প্রিমিয়াম থিম, নিজস্ব প্রোডাক্ট, শপ আর কার্ট পেজসহ; Business-এ আছে, অন্য প্যাকেজে একইভাবে কেনা যায়',
+          'ShopEase — জোরালো হিরো, ক্যাটাগরি কার্ড আর আজকের অফারসহ প্রিমিয়াম থিম; Growth আর Business-এ আছে, Starter-এ একবারের কেনাকাটা হিসেবে পাওয়া যায় (দাম ড্যাশবোর্ডে দেখায়, bKash, Nagad, Rocket বা Upay দিয়ে পেমেন্ট আর Ecomesta টিম নিশ্চিত করে)',
+          'Kenakata — চওড়া হিরো, ক্যাটাগরি কার্ড, অফার আর নতুন প্রোডাক্টসহ প্রিমিয়াম থিম, নিজস্ব প্রোডাক্ট, শপ আর কার্ট পেজসহ; Growth আর Business-এ আছে, Starter-এ একইভাবে কেনা যায়',
           'লক করা থিম আপগ্রেড বা কেনার আগে এডিটরে প্রিভিউ করা যায়',
         ],
       },
@@ -599,7 +599,7 @@ export const FEATURE_PAGES_BN: ContentPage[] = [
       {
         question: 'আমার প্যাকেজে কোন থিম আছে?',
         answer:
-          'Starter-এ Default থিম। Growth-এ এর সাথে Minimal। Business-এ প্রিমিয়াম ShopEase আর Kenakata-সহ সব থিম। Starter বা Growth-এ Theme পেজ থেকে একবারে প্রিমিয়াম থিম কেনা যায়।',
+          'Starter-এ Default থিম। Growth আর Business-এ সব থিম: Default, Minimal আর প্রিমিয়াম ShopEase ও Kenakata। Starter-এ Theme পেজ থেকে একবারে প্রিমিয়াম থিম কেনা যায়।',
       },
       {
         question: 'ক্যাটাগরিতে ছবি কীভাবে দেব?',
@@ -656,6 +656,11 @@ export const FEATURE_PAGES_BN: ContentPage[] = [
       { question: 'ফ্রি সাবডোমেইন কি চালু থাকবে?', answer: 'হ্যাঁ। প্ল্যাটফর্ম সাবডোমেইন চলতে থাকে। মূল ডোমেইনটিই আসল ঠিকানা হিসেবে ব্যবহার হয়।' },
     ],
     related: [
+      {
+        href: '/domains',
+        label: 'ডোমেইন কিনুন',
+        description: 'bKash বা Nagad দিয়ে ডোমেইন খুঁজে কিনুন; আমরা আপনার স্টোরে যুক্ত করে দিই।',
+      },
       { href: '/features/store-customization', label: 'স্টোর ডিজাইন', description: 'ডোমেইনের পেছনের স্টোর সাজান।' },
       { href: '/features/online-store', label: 'অনলাইন স্টোর', description: 'আপনার ডোমেইনে কাস্টমার যা দেখেন।' },
       { href: '/faq', label: 'সাধারণ প্রশ্ন', description: 'শুরু করা নিয়ে আরও উত্তর।' },

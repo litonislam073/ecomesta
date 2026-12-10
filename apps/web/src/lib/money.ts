@@ -1,4 +1,4 @@
-export function formatMoney(amount: string | number, currency: string, locale = 'en-US'): string {
+export function formatMoney(amount: string | number, currency: string, locale = 'en-BD'): string {
   const value = typeof amount === 'number' ? amount : Number.parseFloat(amount);
   if (!Number.isFinite(value)) {
     return `${currency} ${amount}`;

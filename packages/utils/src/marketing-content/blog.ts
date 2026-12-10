@@ -26,8 +26,15 @@ export interface BlogPost {
   modifiedTime: string;
   readingMinutes: number;
   intro: string;
+  /** Legacy static seed shape; CMS posts use `blocks` instead. */
   sections: ContentSection[];
+  /** Ordered CMS body when loaded from the public API. */
+  blocks?: import('@ecomesta/types').MarketingBlogBlock[];
   related: { href: string; label: string }[];
+  authorName?: string;
+  tags?: string[];
+  /** Optional CMS cover URL; falls back to SVG illustration when absent. */
+  coverImageUrl?: string | null;
 }
 
 export const BLOG_POSTS: BlogPost[] = [
@@ -132,7 +139,7 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
         bullets: [
           'Keep Cash on Delivery for regular orders',
-          'Connect SSLCommerz so customers can pay online with bKash, Nagad and cards',
+          'Connect SSLCommerz so customers can pay online on its payment page (methods such as bKash, Nagad and cards depend on your SSLCommerz account)',
           'Consider taking the delivery charge in advance for distant or high-value orders',
         ],
       },
@@ -215,7 +222,7 @@ export const BLOG_POSTS: BlogPost[] = [
         heading: 'Option 3: A ready-made platform built for Bangladesh',
         paragraphs: [
           'A hosted ecommerce platform gives you a working store in minutes: storefront, cart, checkout, order management, hosting and security, for a fixed monthly fee in taka. You do not pay a developer to start, and the platform keeps the software updated.',
-          'Ecomesta, for example, has three plans. Starter is ৳99 a month for up to 25 products with Cash on Delivery checkout. Growth is ৳299 a month for up to 100 products, your own domain, SSLCommerz online payments (bKash, Nagad and cards), coupons, delivery zones, all themes, Facebook Pixel and Google Analytics, and landing pages. Business is ৳699 a month for unlimited products, Stripe for international cards and premium themes. Paying for 6 months saves 10% and paying yearly saves 25% — Growth works out to ৳2,691 for a full year.',
+          'Ecomesta, for example, has three plans. Starter is ৳99 a month for up to 25 products with Cash on Delivery checkout and your own domain. Growth is ৳299 a month for up to 100 products, SSLCommerz online payments (bKash, Nagad and cards), coupons, delivery zones, every theme including the premium ShopEase and Kenakata, Facebook Pixel and Google Analytics, and landing pages. Business is ৳699 a month for unlimited products and Stripe for international cards. Paying for 6 months saves 10% and paying yearly saves 25% — Growth works out to ৳2,691 for a full year.',
         ],
       },
       {
@@ -446,6 +453,277 @@ export const BLOG_POSTS: BlogPost[] = [
     related: [
       { href: '/solutions/facebook-sellers', label: 'Ecomesta for Facebook sellers' },
       { href: '/features/order-tracking', label: 'Order tracking for customers' },
+    ],
+  },
+  {
+    slug: 'reduce-cod-returns-bangladesh',
+    title: 'How to Reduce Cash on Delivery Returns in Bangladesh',
+    description:
+      'Cut COD cancellations and return-to-origin in Bangladesh: confirm orders, clear product pages, smart delivery rules and better packing.',
+    category: 'store-growth',
+    publishedTime: '2026-11-02',
+    modifiedTime: '2026-11-02',
+    readingMinutes: 9,
+    intro:
+      'Cash on Delivery still drives most online sales in Bangladesh, but every undelivered parcel costs courier fees, product handling and lost time. You cannot eliminate COD returns completely, but you can bring them down with clearer listings, confirmation habits and delivery rules that match how customers really buy.',
+    sections: [
+      {
+        heading: '1. Know what a “return” usually means',
+        paragraphs: [
+          'Many so-called returns never leave the warehouse as a failed delivery: the customer cancels after checkout, refuses the parcel at the door, gives a wrong number or is unreachable. Treat confirmation, address quality and delivery timing as part of the same problem — not only packing.',
+        ],
+        bullets: [
+          'Customer cancels before the courier picks up',
+          'Phone unreachable or wrong number',
+          'Customer refuses on delivery (“I did not order” / “too expensive”)',
+          'Address incomplete so the courier cannot find the place',
+        ],
+      },
+      {
+        heading: '2. Make the product page do the hard work',
+        paragraphs: [
+          'Returns spike when the parcel does not match what the customer imagined. Photos from every important angle, real measurements, material notes and who the product is for reduce surprise. Show the final payable amount clearly — product price plus delivery — so COD does not feel like a trap at the door.',
+        ],
+      },
+      {
+        heading: '3. Confirm high-risk orders before shipping',
+        paragraphs: [
+          'A short call or WhatsApp confirmation still pays for itself on larger COD orders. Ask for the full address landmark, preferred delivery window and that the receiver will be available. If the customer hesitates or the number rings out twice, pause the shipment instead of paying a failed-delivery fee.',
+        ],
+        flow: [
+          'New COD order arrives',
+          'Check phone format and city/area',
+          'Confirm by call or message when the order is large or looks odd',
+          'Only then hand over to the courier',
+        ],
+      },
+      {
+        heading: '4. Use delivery rules that lower refusal',
+        bullets: [
+          'Offer a free-delivery threshold so customers add a second item instead of a low-value single order that is easy to refuse',
+          'Turn COD off for very remote zones where courier success is weak, and keep prepaid there',
+          'Show inside-Dhaka and outside-Dhaka charges on the store so the total is known before checkout',
+          'Share the order tracking link as soon as you ship so customers expect the courier',
+        ],
+      },
+      {
+        heading: '5. Pack for first impressions',
+        paragraphs: [
+          'A crushed box or missing size sticker invites refusal. Use a plain outer pack, include a simple packing slip with the order reference, and match the size or colour written on the invoice. If you sell apparel, a small care card reduces “it looks cheap” reactions at the door.',
+        ],
+      },
+      {
+        heading: '6. Watch your own numbers every week',
+        paragraphs: [
+          'Pull last week’s orders and mark which ones failed after handover. Patterns show up fast: one product with weak photos, one upazila with repeated unreachable numbers, or evenings when your confirmation calls stop. Fix the top pattern first before changing your whole store.',
+        ],
+      },
+      {
+        heading: 'How Ecomesta helps',
+        paragraphs: [
+          'In Ecomesta you can set delivery charges by zone, allow or block Cash on Delivery per shipping method, and share order tracking with customers. Keeping checkout, delivery rules and tracking on one store makes confirmation and follow-up much easier than juggling Messenger threads alone.',
+        ],
+      },
+    ],
+    related: [
+      { href: '/blog/cash-on-delivery-vs-online-payment', label: 'COD vs online payment' },
+      { href: '/blog/delivery-charges-bangladesh-online-store', label: 'How to set delivery charges' },
+      { href: '/features/order-tracking', label: 'Order tracking for customers' },
+    ],
+  },
+  {
+    slug: 'connect-custom-domain-online-store-bangladesh',
+    title: 'How to Connect Your Own Domain to Your Online Store in Bangladesh',
+    description:
+      'Step-by-step: buy or use a domain you already own, verify it with DNS TXT, point A/CNAME records, activate HTTPS and make it your primary store URL on Ecomesta.',
+    category: 'store-growth',
+    publishedTime: '2026-11-22',
+    modifiedTime: '2026-11-22',
+    readingMinutes: 8,
+    intro:
+      'A free subdomain gets you selling quickly, but your own domain — like yourbrand.com — looks more professional on Facebook ads, packaging and invoices. Connecting it is mostly DNS work: prove you own the name, point traffic at the store, then activate. Here is the plain-language path for Bangladeshi sellers.',
+    sections: [
+      {
+        heading: '1. Why use your own domain',
+        paragraphs: [
+          'Customers remember a short brand name more easily than a long platform link. Your own domain also keeps trust when you run ads, print stickers or share the store in Messenger — the URL stays yours even if you change themes or plans later.',
+        ],
+        bullets: [
+          'Looks professional on ads, receipts and packaging',
+          'Easier to say and type than a long subdomain',
+          'You keep the brand address if you grow or switch plans',
+        ],
+      },
+      {
+        heading: '2. Get a domain (or use one you already have)',
+        paragraphs: [
+          'If you do not own a domain yet, buy one from a registrar (for example Namecheap, GoDaddy, Dynadot or a local reseller). Prefer a short .com when you can; .shop and .store also work. If you already bought a domain for Facebook or email, you can point the same name at your store — just keep any email MX records you still need.',
+        ],
+      },
+      {
+        heading: '3. Add the domain in your store dashboard',
+        paragraphs: [
+          'In Ecomesta open Domains, type the hostname without https:// (for example shop.yourbrand.com or yourbrand.com) and save. The store creates a DNS TXT challenge so you can prove ownership before any public traffic is switched over.',
+        ],
+        flow: [
+          'Open Domains in the merchant dashboard',
+          'Add your hostname',
+          'Copy the TXT name and value shown',
+          'Add that TXT record at your DNS provider',
+          'Press Verify, then point A/CNAME and Activate',
+        ],
+      },
+      {
+        heading: '4. Add the verification TXT record',
+        paragraphs: [
+          'At Cloudflare, your registrar or cPanel DNS, create a TXT record. The host is usually _ecomesta-verification (or the full name shown in the dashboard). Paste the eco_… value exactly. DNS can take a few minutes — sometimes up to an hour — before Verify succeeds.',
+        ],
+        bullets: [
+          'Type: TXT',
+          'Name/host: as shown in Domains (often _ecomesta-verification)',
+          'Value: the eco_… token from the dashboard — no extra spaces',
+          'Proxy status: DNS only is fine for TXT',
+        ],
+      },
+      {
+        heading: '5. Point the domain at the store',
+        paragraphs: [
+          'After verification, point the hostname at Ecomesta using the targets shown on the Domains page. Apex domains (yourbrand.com) usually need an A record to the platform IP. Subdomains (shop.yourbrand.com) usually use a CNAME. If you use Cloudflare, turn the orange cloud (Proxied) on for the A/CNAME so visitors get HTTPS at the edge.',
+        ],
+        bullets: [
+          'Apex (@): A record → the IPv4 shown in Domains',
+          'www: A or CNAME to the same target (recommended)',
+          'Subdomain: CNAME → the hostname shown as CNAME target',
+          'Wait for DNS, then press Activate (and Set primary when you are ready)',
+        ],
+      },
+      {
+        heading: '6. Activate, set primary and check',
+        paragraphs: [
+          'Activate tells the storefront to answer on that hostname. Set it as primary so product links, sitemaps and share previews use your brand URL. Open the domain in a private browser window, place a test add-to-cart, and confirm the address bar shows your name — not the old subdomain.',
+        ],
+      },
+      {
+        heading: 'Common mistakes',
+        bullets: [
+          'Adding https:// in the hostname field — use only the bare domain',
+          'Wrong TXT host (missing the _ecomesta-verification label)',
+          'Pointing A/CNAME before Verify passes',
+          'Forgetting www — add it if customers type www.yourbrand.com',
+          'Removing email MX records by accident when editing DNS',
+        ],
+      },
+      {
+        heading: 'How Ecomesta handles this',
+        paragraphs: [
+          'Ecomesta verifies ownership with a TXT challenge, then activates the host for your storefront. On the live platform, HTTPS for a newly activated custom domain is provisioned on the edge automatically after you point DNS — usually within about a minute. You still control the domain at your registrar; Ecomesta only serves the store when the records match.',
+        ],
+      },
+    ],
+    related: [
+      { href: '/features/custom-domain', label: 'Custom domain feature' },
+      { href: '/blog/how-to-start-online-business-bangladesh', label: 'Start an online business in Bangladesh' },
+      { href: '/shopify-alternative-bangladesh', label: 'Ecomesta vs Shopify' },
+    ],
+  },
+  {
+    slug: 'customize-online-store-theme-bangladesh',
+    title: 'How to Customize Your Online Store Theme in Bangladesh',
+    description:
+      'Customize your Bangladesh store theme: brand colours, fonts, a clear hero or slider, homepage sections, then publish after a mobile check.',
+    category: 'store-growth',
+    publishedTime: '2026-12-07',
+    modifiedTime: '2026-12-07',
+    readingMinutes: 9,
+    intro:
+      'A clean theme does not sell the product by itself — but a messy one loses the sale before the customer reads the price. Bangladeshi buyers often open your link from Facebook or Messenger on a phone. This guide shows how to customise an online store theme so the first screen looks like a real shop: brand, offer, products and a clear next step.',
+    sections: [
+      {
+        heading: '1. Why theme and branding matter',
+        paragraphs: [
+          'Customers decide in seconds whether a store feels safe. Matching colours, a readable logo and a homepage that loads without clutter signal that you are a proper business — not a random Messenger seller. Theme work is not decoration; it is trust and clarity on every visit.',
+        ],
+        bullets: [
+          'Same colours and fonts on ads, packaging and the store feel like one brand',
+          'A clear hero tells people what you sell before they scroll',
+          'Mobile layout matters more than desktop — most of your traffic is phones',
+        ],
+      },
+      {
+        heading: '2. Pick a theme that fits what you sell',
+        paragraphs: [
+          'Start with a theme built for product catalogues, not a blank page. Fashion and lifestyle stores often need a wide photo hero and category tiles. Electronics and daily essentials need strong product cards and a deals section. On Ecomesta you can try a theme in the editor, then publish only when you are ready — visitors keep seeing the live theme until then.',
+        ],
+        bullets: [
+          'Photo-heavy catalogues: wide hero, side cards, new arrivals',
+          'Small focused shops: simple layout, larger type, fewer sections',
+          'Do not switch themes every week — pick one and refine it',
+        ],
+      },
+      {
+        heading: '3. Set logo, colours and fonts first',
+        paragraphs: [
+          'Before rewriting headlines, lock the brand basics. Upload a square logo that stays clear at small sizes. Choose a primary colour for buttons and a background that keeps text readable. Prefer a Bangla-friendly body font if your store language is Bangla, so product names and buttons do not look broken.',
+        ],
+        flow: [
+          'Open Theme → Customize',
+          'Set logo and favicon',
+          'Pick primary, accent and background colours',
+          'Choose heading and body fonts',
+          'Save draft and check the phone preview',
+        ],
+      },
+      {
+        heading: '4. Build a hero people understand in three seconds',
+        paragraphs: [
+          'The hero is the first strip on the homepage. Write one short headline (what you sell or the main offer), one supporting line (delivery or payment reassurance), and one button that goes somewhere useful — usually All products or a campaign collection. If you use a photo background, keep the text light so it stays readable on the image.',
+        ],
+        bullets: [
+          'Headline: one idea, not a paragraph',
+          'Button: Shop now / See products — link to /products or a category',
+          'Optional second button: browse all products for people who want the full catalogue',
+          'Optional slider: extra banners for Eid, flash sale or new arrivals — keep each slide short',
+        ],
+      },
+      {
+        heading: '5. Arrange homepage sections with one job each',
+        paragraphs: [
+          'After the hero, show categories, a deal or featured products, then new arrivals. Hide sections you are not ready to fill — an empty “Deals of the day” block looks unfinished. Product titles should stay short on cards; long names get cut with an ellipsis so the grid stays tidy.',
+        ],
+        bullets: [
+          'Shop by category — helps phones jump to the right aisle',
+          'Deal of the day — one clear offer, not ten competing badges',
+          'New arrivals — keep photos consistent (same background style if you can)',
+          'Footer — track-order link, contact and payment icons customers expect',
+        ],
+      },
+      {
+        heading: '6. Check mobile, then publish',
+        paragraphs: [
+          'Use the editor preview on phone width before you publish. Tap every hero button, open a product, and confirm prices and Bangla or English labels look right. Save draft while you experiment; Publish only when the preview matches what you want live. Unpublished edits do not change what customers already see.',
+        ],
+      },
+      {
+        heading: 'Common mistakes',
+        bullets: [
+          'Dark headline colour on a dark photo — text disappears',
+          'Five competing banners with no clear offer',
+          'Leaving demo side-card pictures after launch',
+          'Publishing without checking the phone layout',
+          'Changing theme mid-campaign so ad links land on a different look',
+        ],
+      },
+      {
+        heading: 'How Ecomesta helps',
+        paragraphs: [
+          'Ecomesta’s theme editor lets you switch themes, edit hero and homepage sections, set brand colours and fonts, and preview desktop or phone before you publish. Themes such as Kenakata support a hero slider with a merchant-set interval so seasonal banners rotate without rebuilding the store. Your live storefront only updates when you publish the draft.',
+        ],
+      },
+    ],
+    related: [
+      { href: '/features/store-customization', label: 'Store customization' },
+      { href: '/blog/facebook-page-to-online-store', label: 'Facebook page to online store' },
+      { href: '/blog/connect-custom-domain-online-store-bangladesh', label: 'Connect your own domain' },
     ],
   },
 ];

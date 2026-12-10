@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { PublicProductCard } from '@ecomesta/types';
 import { productCardPrice } from '@/components/product-card';
 import { lineKey, useCart } from '@/lib/cart';
+import { useStorefrontI18n } from '@/lib/storefront-i18n-context';
 import { formatMoney } from '@/lib/money';
 import { withStoreParam } from '@/lib/theme';
 import { KIcon } from './icons';
@@ -26,6 +27,7 @@ const OUTLINE_BUTTON =
 
 /** Add to cart for a simple product; products with variants open the product page to pick one. */
 function CardAction({ product, href, storeSlug }: { product: PublicProductCard; href: string; storeSlug: string }) {
+  const { t } = useStorefrontI18n();
   const { addItem, lines } = useCart();
   if (product.hasVariants && product.available) {
     return (
@@ -48,7 +50,7 @@ function CardAction({ product, href, storeSlug }: { product: PublicProductCard; 
   if (lines.some((l) => lineKey(l) === lineKey(line))) {
     return (
       <Link href={withStoreParam('/cart', storeSlug)} className={`${OUTLINE_BUTTON} bg-[var(--color-ink)] text-white`}>
-        View cart
+        {t.viewCartBtn}
       </Link>
     );
   }
@@ -60,7 +62,7 @@ function CardAction({ product, href, storeSlug }: { product: PublicProductCard; 
       aria-label={`Add ${product.name} to cart`}
       className={OUTLINE_BUTTON}
     >
-      {product.available ? 'Add to cart' : 'Out of stock'}
+      {product.available ? t.addToCart : t.outOfStock}
     </button>
   );
 }
@@ -75,6 +77,7 @@ export function KenakataProductCard({
   /** Shown when the product has no discount (e.g. "New"). */
   badge?: string;
 }) {
+  const { numberLocale } = useStorefrontI18n();
   const href = withStoreParam(`/products/${product.slug}`, storeSlug);
   const off = kenakataDiscount(product);
   const price = productCardPrice(product);
@@ -82,7 +85,7 @@ export function KenakataProductCard({
   return (
     <article className="flex min-w-0 flex-col gap-3">
       <Link href={href} tabIndex={-1} aria-hidden="true" className="relative block overflow-hidden rounded-2xl">
-        <KenakataPhoto product={product} className="aspect-square w-full object-cover" />
+        <KenakataPhoto product={product} className="aspect-[4/3] w-full object-cover" />
         {off ? (
           <span className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold text-white" style={{ backgroundColor: KK.sale }}>
             −{off}%
@@ -93,17 +96,17 @@ export function KenakataProductCard({
           </span>
         ) : null}
       </Link>
-      <div className="flex flex-1 flex-col gap-1">
-        {category ? <p className="text-xs text-[var(--color-muted)]">{category}</p> : null}
-        <h3 className="font-semibold leading-snug text-[var(--color-ink)]">
-          <Link href={href} className="hover:underline">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        {category ? <p className="truncate text-xs text-[var(--color-muted)]">{category}</p> : null}
+        <h3 className="min-w-0 text-sm font-semibold leading-snug text-[var(--color-ink)] sm:text-[15px]">
+          <Link href={href} className="block truncate hover:underline" title={product.name}>
             {product.name}
           </Link>
         </h3>
-        <p className="flex flex-wrap items-baseline gap-2">
-          {price ? <span className="text-lg font-semibold text-[var(--color-ink)]">{price}</span> : null}
+        <p className="flex shrink-0 flex-wrap items-baseline gap-2">
+          {price ? <span className="text-base font-semibold text-[var(--color-ink)] sm:text-lg">{price}</span> : null}
           {off ? (
-            <span className="text-sm text-[var(--color-muted)] line-through">{formatMoney(product.compareAtPrice!, product.currency)}</span>
+            <span className="text-sm text-[var(--color-muted)] line-through">{formatMoney(product.compareAtPrice!, product.currency, numberLocale)}</span>
           ) : null}
         </p>
       </div>

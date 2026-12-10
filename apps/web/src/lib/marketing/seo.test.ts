@@ -1,6 +1,6 @@
 // @vitest-environment node
 import type { Metadata } from 'next';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const SITE = 'https://ecomesta.com';
 
@@ -35,6 +35,7 @@ describe('marketing SEO', () => {
       ['/refund-policy', () => import('@/app/(site)/(marketing)/refund-policy/page')],
       ['/cookie-policy', () => import('@/app/(site)/(marketing)/cookie-policy/page')],
       ['/shopify-alternative-bangladesh', () => import('@/app/(site)/(marketing)/shopify-alternative-bangladesh/page')],
+      ['/domains', () => import('@/app/(site)/(marketing)/domains/page')],
     ];
     for (const [path, load] of staticPages) {
       pages.push({ path, metadata: (await load()).metadata });
@@ -57,10 +58,74 @@ describe('marketing SEO', () => {
 
     const blogPost = await import('@/app/(site)/(marketing)/blog/[slug]/page');
     const { BLOG_POSTS } = await import('@/lib/marketing/content/blog');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const slugMatch = url.match(/\/public\/blog-posts\/([^?]+)/);
+        if (slugMatch) {
+          const slug = decodeURIComponent(slugMatch[1] ?? '');
+          const post = BLOG_POSTS.find((item) => item.slug === slug);
+          if (!post) {
+            return new Response(JSON.stringify({ message: 'Not found' }), { status: 404 });
+          }
+          return new Response(
+            JSON.stringify({
+              success: true,
+              data: {
+                id: `static-${post.slug}`,
+                slug: post.slug,
+                status: 'PUBLISHED',
+                category: post.category,
+                readingMinutes: post.readingMinutes,
+                title: post.title,
+                description: post.description,
+                intro: post.intro,
+                sections: post.sections,
+                related: post.related,
+                coverImageUrl: null,
+                publishedTime: post.publishedTime,
+                modifiedTime: post.modifiedTime,
+                locale: 'en',
+                createdAt: `${post.publishedTime}T00:00:00.000Z`,
+                updatedAt: `${post.modifiedTime}T00:00:00.000Z`,
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              items: BLOG_POSTS.map((post) => ({
+                id: `static-${post.slug}`,
+                slug: post.slug,
+                status: 'PUBLISHED',
+                category: post.category,
+                readingMinutes: post.readingMinutes,
+                title: post.title,
+                description: post.description,
+                intro: post.intro,
+                sections: post.sections,
+                related: post.related,
+                coverImageUrl: null,
+                publishedTime: post.publishedTime,
+                modifiedTime: post.modifiedTime,
+                locale: 'en',
+                createdAt: `${post.publishedTime}T00:00:00.000Z`,
+                updatedAt: `${post.modifiedTime}T00:00:00.000Z`,
+              })),
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }),
+    );
     for (const post of BLOG_POSTS) {
       pages.push({
         path: `/blog/${post.slug}`,
-        metadata: blogPost.generateMetadata({ params: { slug: post.slug } }),
+        metadata: await blogPost.generateMetadata({ params: { slug: post.slug } }),
       });
     }
   });
@@ -119,8 +184,21 @@ describe('marketing SEO', () => {
 });
 
 describe('robots.txt and sitemap.xml', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ success: true, data: { items: [] } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+  });
+
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   function get(host: string) {
@@ -137,17 +215,17 @@ describe('robots.txt and sitemap.xml', () => {
     expect(body).toContain(`Sitemap: ${SITE}/sitemap.xml`);
   });
 
-  it('serves storefront robots without the platform sitemap on store hosts', async () => {
+  it('serves storefront robots with a store sitemap on store hosts', async () => {
     const { GET } = await import('@/app/robots.txt/route');
     const body = await GET(get('shop.example.com')).text();
     expect(body).toContain('Disallow: /checkout');
-    expect(body).not.toContain('Sitemap:');
+    expect(body).toMatch(/Sitemap: https?:\/\/shop\.example\.com\/sitemap\.xml/);
   });
 
   it('lists indexable pages and excludes private routes', async () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
     const { GET } = await import('@/app/sitemap.xml/route');
-    const response = GET(get('localhost:3000'));
+    const response = await GET(get('localhost:3000'));
     expect(response.status).toBe(200);
     const xml = await response.text();
     for (const path of ['/', '/features/order-management', '/payments/sslcommerz', '/pricing', '/blog']) {
@@ -162,7 +240,7 @@ describe('robots.txt and sitemap.xml', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
     const { marketingSitemapXml } = await import('@/lib/marketing/seo-files');
     const { indexableMarketingPaths } = await import('@/lib/marketing/content');
-    const xml = marketingSitemapXml();
+    const xml = await marketingSitemapXml();
 
     expect(
       xml.startsWith(
@@ -202,10 +280,72 @@ describe('robots.txt and sitemap.xml', () => {
     expect(body.match(/^Sitemap: /gm)).toHaveLength(1);
   });
 
-  it('returns 404 for the sitemap on store hosts', async () => {
+  it('serves a store sitemap of products and categories on store hosts', async () => {
+    vi.doMock('@/lib/domain-routing', async () => {
+      const actual = await vi.importActual<typeof import('@/lib/domain-routing')>(
+        '@/lib/domain-routing',
+      );
+      return {
+        ...actual,
+        resolveHostname: vi.fn().mockResolvedValue({
+          status: 'resolved',
+          resolution: {
+            storeSlug: 'alpha',
+            canonicalHostname: 'alpha.ecomesta.local',
+          },
+        }),
+      };
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/categories')) {
+          return new Response(
+            JSON.stringify({ success: true, data: { items: [{ slug: 'kitchen' }] } }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        if (url.includes('/products')) {
+          return new Response(
+            JSON.stringify({ success: true, data: { items: [{ slug: 'mug' }] } }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response('not found', { status: 404 });
+      }),
+    );
+
+    vi.resetModules();
     const { GET } = await import('@/app/sitemap.xml/route');
-    expect(GET(get('alpha.ecomesta.local')).status).toBe(404);
-    expect(GET(get('shop.example.com')).status).toBe(404);
+    const response = await GET(get('alpha.ecomesta.local'));
+    expect(response.status).toBe(200);
+    const xml = await response.text();
+    expect(xml).toContain('<loc>http://alpha.ecomesta.local/</loc>');
+    expect(xml).toContain('<loc>http://alpha.ecomesta.local/products</loc>');
+    expect(xml).toContain('<loc>http://alpha.ecomesta.local/categories</loc>');
+    expect(xml).toContain('<loc>http://alpha.ecomesta.local/categories/kitchen</loc>');
+    expect(xml).toContain('<loc>http://alpha.ecomesta.local/products/mug</loc>');
+    expect(xml).not.toContain('/pricing');
+
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it('returns 404 for the sitemap when the store host cannot be resolved', async () => {
+    vi.doMock('@/lib/domain-routing', async () => {
+      const actual = await vi.importActual<typeof import('@/lib/domain-routing')>(
+        '@/lib/domain-routing',
+      );
+      return {
+        ...actual,
+        resolveHostname: vi.fn().mockResolvedValue({ status: 'unknown' }),
+      };
+    });
+    vi.resetModules();
+    const { GET } = await import('@/app/sitemap.xml/route');
+    expect((await GET(get('unknown.example.com'))).status).toBe(404);
+    vi.resetModules();
   });
 });
 

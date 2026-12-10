@@ -1,11 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { MarketingLocale } from '@ecomesta/ui/marketing';
-import { CtaSection, Flow, JsonLd, PageHero } from '@/components/marketing/blocks';
+import { coerceBlogBlocks, sectionsToBlocks } from '@ecomesta/utils/marketing-content';
+import { CtaSection, JsonLd, PageHero } from '@/components/marketing/blocks';
+import { BlogBlocks, BlogTableOfContents } from '@/components/marketing/blog-blocks';
 import { FadeUp } from '@/components/animations/fade';
 import { StaggerContainer } from '@/components/animations/stagger';
 import { StaggerItem } from '@/components/animations/stagger-item';
-import { CheckList, Container } from '@/components/marketing/ui';
+import { Container } from '@/components/marketing/ui';
 import {
   blogCategories,
   blogCategoryLabel,
@@ -28,6 +30,8 @@ const BLOG_COPY = {
     minRead: (minutes: number) => `${minutes} min read`,
     furtherReading: 'Further reading',
     moreArticles: 'More articles on the Ecomesta blog',
+    onThisPage: 'On this page',
+    by: 'By',
   },
   bn: {
     blog: 'ব্লগ',
@@ -39,8 +43,16 @@ const BLOG_COPY = {
     minRead: (minutes: number) => `${minutes.toLocaleString('bn-BD')} মিনিটে পড়ুন`,
     furtherReading: 'আরও পড়ুন',
     moreArticles: 'Ecomesta ব্লগে আরও লেখা',
+    onThisPage: 'এই পেজে',
+    by: 'লেখক',
   },
 } as const;
+
+function postBlocks(post: BlogPost) {
+  if (post.blocks?.length) return post.blocks;
+  if (post.sections?.length) return sectionsToBlocks(post.sections);
+  return coerceBlogBlocks([]);
+}
 
 export function blogPostPath(slug: string, locale: MarketingLocale = 'en'): string {
   return href(`/blog/${slug}`, locale);
@@ -50,7 +62,13 @@ export function findBlogPost(slug: string, locale: MarketingLocale = 'en'): Blog
   return blogPosts(locale).find((post) => post.slug === slug);
 }
 
-export function BlogIndexView({ locale = 'en' }: { locale?: MarketingLocale }) {
+export function BlogIndexView({
+  locale = 'en',
+  posts,
+}: {
+  locale?: MarketingLocale;
+  posts: BlogPost[];
+}) {
   const copy = BLOG_COPY[locale];
   const crumbs = [
     { name: UI_COPY[locale].home, path: href('/', locale) },
@@ -67,12 +85,12 @@ export function BlogIndexView({ locale = 'en' }: { locale?: MarketingLocale }) {
             {copy.latest}
           </h2>
           <StaggerContainer as="ul" className="mt-6 grid gap-5 md:grid-cols-3">
-            {blogPosts(locale).map((post) => (
+            {posts.map((post) => (
               <StaggerItem as="li" key={post.slug}>
                 <article className="em-hover-lift flex h-full flex-col overflow-hidden rounded-xl border border-[var(--color-border)] bg-white">
                   <Image
-                    src={blogCoverDataUri(post.slug)}
-                    alt=""
+                    src={blogCoverDataUri(post.slug, post.coverImageUrl)}
+                    alt={`${post.title} cover illustration`}
                     width={COVER_WIDTH}
                     height={COVER_HEIGHT}
                     unoptimized
@@ -122,6 +140,9 @@ export function BlogIndexView({ locale = 'en' }: { locale?: MarketingLocale }) {
 export function BlogPostView({ post, locale = 'en' }: { post: BlogPost; locale?: MarketingLocale }) {
   const copy = BLOG_COPY[locale];
   const path = blogPostPath(post.slug, locale);
+  const blocks = postBlocks(post);
+  const author = post.authorName || 'Ecomesta Team';
+  const tags = post.tags ?? [];
   const crumbs = [
     { name: UI_COPY[locale].home, path: href('/', locale) },
     { name: copy.blog, path: href('/blog', locale) },
@@ -152,13 +173,26 @@ export function BlogPostView({ post, locale = 'en' }: { post: BlogPost; locale?:
           locale={locale}
         >
           <p className="mt-6 text-sm text-[var(--color-muted)]">
+            {copy.by} {author} ·{' '}
             <time dateTime={post.publishedTime}>{formatPostDateFor(post.publishedTime, locale)}</time> ·{' '}
             {copy.minRead(post.readingMinutes)}
           </p>
+          {tags.length ? (
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {tags.map((tag) => (
+                <li
+                  key={tag}
+                  className="rounded-full border border-[var(--color-border)] bg-white px-3 py-1 text-xs text-[var(--color-muted)]"
+                >
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </PageHero>
         <Container className="max-w-4xl pt-10 sm:pt-12">
           <Image
-            src={blogCoverDataUri(post.slug)}
+            src={blogCoverDataUri(post.slug, post.coverImageUrl)}
             alt={post.title}
             width={COVER_WIDTH}
             height={COVER_HEIGHT}
@@ -168,22 +202,8 @@ export function BlogPostView({ post, locale = 'en' }: { post: BlogPost; locale?:
           />
         </Container>
         <Container className="max-w-3xl space-y-10 py-14">
-          {post.sections.map((section) => (
-            <section key={section.heading}>
-              <h2 className="font-display text-2xl tracking-tight">{section.heading}</h2>
-              {section.paragraphs?.map((paragraph) => (
-                <p key={paragraph} className="mt-4 text-lg leading-relaxed text-[var(--color-muted)]">
-                  {paragraph}
-                </p>
-              ))}
-              {section.bullets ? <CheckList items={section.bullets} className="mt-5" /> : null}
-              {section.flow ? (
-                <div className="mt-5">
-                  <Flow steps={section.flow} label={section.heading} />
-                </div>
-              ) : null}
-            </section>
-          ))}
+          <BlogTableOfContents blocks={blocks} label={copy.onThisPage} />
+          <BlogBlocks blocks={blocks} />
           <aside aria-labelledby="further-reading" className="rounded-xl border border-[var(--color-border)] bg-white p-6">
             <h2 id="further-reading" className="font-semibold">
               {copy.furtherReading}

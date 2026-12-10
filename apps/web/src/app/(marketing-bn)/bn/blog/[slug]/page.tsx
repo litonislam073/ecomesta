@@ -1,20 +1,16 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { BlogPostView, blogPostPath, findBlogPost } from '@/components/marketing/blog-views';
+import { BlogPostView, blogPostPath } from '@/components/marketing/blog-views';
+import { fetchPublishedBlogPost } from '@/lib/marketing/blog-api';
 import { blogShareImagePath } from '@/lib/marketing/blog-covers';
-import { blogPosts } from '@/lib/marketing/content';
 import { buildMetadata } from '@/lib/marketing/seo';
+
+export const dynamic = 'force-dynamic';
 
 type Params = { params: { slug: string } };
 
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return blogPosts('bn').map((post) => ({ slug: post.slug }));
-}
-
-export function generateMetadata({ params }: Params): Metadata {
-  const post = findBlogPost(params.slug, 'bn');
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const post = await fetchPublishedBlogPost(params.slug, 'bn');
   if (!post) {
     return {};
   }
@@ -30,8 +26,8 @@ export function generateMetadata({ params }: Params): Metadata {
   });
 }
 
-export default function BanglaBlogPostPage({ params }: Params) {
-  const post = findBlogPost(params.slug, 'bn');
+export default async function BanglaBlogPostPage({ params }: Params) {
+  const post = await fetchPublishedBlogPost(params.slug, 'bn');
   if (!post) {
     notFound();
   }

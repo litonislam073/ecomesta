@@ -2,7 +2,13 @@ import Link from 'next/link';
 import { Fragment } from 'react';
 import type { PublicCategory, PublicProductCard, PublicStore, StoreThemeConfig, ThemeHomepageSection } from '@ecomesta/types';
 import { ContentSection, homeSections, sectionAnchor } from '@/components/storefront/content-sections';
-import { safeColor, withStoreParam } from '@/lib/theme';
+import {
+  storefrontCopy,
+  storefrontLocaleFromStore,
+  type StorefrontCopy,
+} from '@/lib/storefront-i18n';
+import { meaningfulCopy, overlayTextColor, safeColor, withStoreParam } from '@/lib/theme';
+import { KenakataHero, type HeroSlideView } from './kenakata-hero';
 import { KIcon, type KenakataIconName } from './icons';
 import { KenakataProductCard } from './kenakata-product-card';
 import { KK, kenakataDiscount } from './kenakata-utils';
@@ -10,12 +16,14 @@ import { KK, kenakataDiscount } from './kenakata-utils';
 /** Soft tile colours from the design, used where a category has no picture. */
 const TILE_COLOURS = ['#e6efe9', '#f3e9dc', '#e4e9f2', '#f1e4e4', '#ede9f5', '#e9efd9'];
 
-const TRUST: { icon: KenakataIconName; title: string; text: string; tint: string }[] = [
-  { icon: 'cash', title: 'Cash on delivery', text: 'Pay when your order arrives', tint: 'color-mix(in srgb, var(--color-accent) 14%, white)' },
-  { icon: 'phone', title: 'bKash and Nagad', text: 'Mobile payments supported', tint: '#f3e9dc' },
-  { icon: 'returns', title: 'Easy returns', text: 'On eligible items', tint: '#e4e9f2' },
-  { icon: 'shield', title: 'Genuine products', text: 'Checked before dispatch', tint: '#f1e4e4' },
-];
+function trustItems(t: StorefrontCopy): { icon: KenakataIconName; title: string; text: string; tint: string }[] {
+  return [
+    { icon: 'cash', title: t.cashOnDelivery, text: t.cashOnDeliveryShort, tint: 'color-mix(in srgb, var(--color-accent) 14%, white)' },
+    { icon: 'phone', title: t.onlinePayment, text: t.onlinePaymentHint, tint: '#f3e9dc' },
+    { icon: 'returns', title: t.easyReturns, text: t.easyReturnsHint, tint: '#e4e9f2' },
+    { icon: 'shield', title: t.genuineProducts, text: t.genuineProductsHint, tint: '#f1e4e4' },
+  ];
+}
 
 function SectionHeading({ id, title, link }: { id: string; title: string; link?: { href: string; label: string } }) {
   return (
@@ -83,10 +91,60 @@ export function KenakataHome({
   sections?: ThemeHomepageSection[];
   dealProduct?: PublicProductCard | null;
 }) {
+  const t = storefrontCopy(storefrontLocaleFromStore(store));
+  const TRUST = trustItems(t);
   const hero = config.hero ?? {};
   const branding = config.branding ?? {};
   const href = (path: string) => withStoreParam(path, storeSlug);
   const allProducts = href('/products');
+  const heroOnPhoto = Boolean(hero.imageUrl);
+  const heroHeadline =
+    meaningfulCopy(hero.headline) || meaningfulCopy(branding.brandName) || store.name;
+  const heroSubheadline = meaningfulCopy(hero.subheadline) || meaningfulCopy(store.description);
+  const heroHeadingColor = heroOnPhoto
+    ? overlayTextColor(hero.headingColor, '#ffffff')
+    : safeColor(hero.headingColor);
+  const heroBodyColor = heroOnPhoto
+    ? overlayTextColor(hero.textColor, 'rgba(255,255,255,0.9)')
+    : safeColor(hero.textColor);
+  const heroEyebrowColor = heroOnPhoto
+    ? overlayTextColor(hero.eyebrowColor, KK.sun)
+    : safeColor(hero.eyebrowColor);
+  // Slider: the hero itself is always slide 1; merchant slides (if any) follow.
+  const heroSlides: HeroSlideView[] = [
+    {
+      key: 'hero',
+      eyebrow: branding.tagline?.trim() || null,
+      eyebrowColor: heroEyebrowColor,
+      headline: heroHeadline,
+      headlineColor: heroHeadingColor,
+      subheadline: heroSubheadline,
+      bodyColor: heroBodyColor,
+      imageUrl: hero.imageUrl || null,
+      ctaLabel: hero.ctaLabel?.trim() || t.shopNow,
+      ctaHref: href(hero.ctaHref || '/products'),
+      secondaryLabel: t.browseAllProducts,
+      secondaryHref: allProducts,
+    },
+    ...(hero.slides ?? []).map((slide, index) => {
+      const imageUrl = slide.imageUrl || hero.imageUrl || null;
+      const onPhoto = Boolean(imageUrl);
+      return {
+        key: `slide-${index}`,
+        eyebrow: branding.tagline?.trim() || null,
+        eyebrowColor: onPhoto ? overlayTextColor(hero.eyebrowColor, KK.sun) : safeColor(hero.eyebrowColor),
+        headline: meaningfulCopy(slide.headline) || heroHeadline,
+        headlineColor: onPhoto ? overlayTextColor(hero.headingColor, '#ffffff') : safeColor(hero.headingColor),
+        subheadline: meaningfulCopy(slide.subheadline) || heroSubheadline,
+        bodyColor: onPhoto ? overlayTextColor(hero.textColor, 'rgba(255,255,255,0.9)') : safeColor(hero.textColor),
+        imageUrl,
+        ctaLabel: slide.ctaLabel?.trim() || hero.ctaLabel?.trim() || t.shopNow,
+        ctaHref: href(slide.ctaHref || hero.ctaHref || '/products'),
+        secondaryLabel: t.browseAllProducts,
+        secondaryHref: allProducts,
+      };
+    }),
+  ];
   // A category without its own picture shows one of its products until the merchant adds one.
   const productPhoto = (categoryId: string) =>
     products.find((p) => p.images.length > 0 && p.categories.some((c) => c.id === categoryId))?.images[0]?.url ?? null;
@@ -114,77 +172,42 @@ export function KenakataHome({
         aria-labelledby="kk-hero"
         className="mx-auto flex max-w-7xl flex-wrap gap-6 px-4 pt-6 sm:px-8 sm:pt-8"
       >
-        <div className="relative flex min-h-[380px] min-w-0 flex-[999_1_560px] items-center overflow-hidden rounded-3xl bg-[var(--color-accent)] text-white lg:min-h-[420px]">
-          {hero.imageUrl ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={hero.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-black/45" aria-hidden="true" />
-            </>
-          ) : (
-            <>
-              <div aria-hidden="true" className="absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-white/10" />
-              <div aria-hidden="true" className="absolute -bottom-32 right-16 hidden h-[300px] w-[300px] rounded-full md:block" style={{ backgroundColor: KK.sun }} />
-            </>
-          )}
-          <div className="relative flex max-w-xl flex-col gap-5 p-8 sm:p-12 lg:p-14">
-            {branding.tagline?.trim() ? (
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] sm:text-sm" style={{ color: safeColor(hero.eyebrowColor) }}>
-                {branding.tagline.trim()}
-              </p>
-            ) : null}
-            <h1
-              id="kk-hero"
-              className="font-[family-name:var(--font-display)] text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl"
-              style={{ color: safeColor(hero.headingColor) }}
-            >
-              {hero.headline?.trim() || branding.brandName?.trim() || store.name}
-            </h1>
-            {hero.subheadline?.trim() || store.description ? (
-              <p className="text-lg text-white/85" style={{ color: safeColor(hero.textColor) }}>
-                {hero.subheadline?.trim() || store.description}
-              </p>
-            ) : null}
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Link
-                href={href(hero.ctaHref || '/products')}
-                className="inline-flex h-14 items-center rounded-full px-8 font-semibold text-[var(--color-ink)] hover:brightness-95"
-                style={{ backgroundColor: KK.sun }}
-              >
-                {hero.ctaLabel?.trim() || 'Shop now'}
-              </Link>
-              <Link
-                href={allProducts}
-                className="inline-flex h-14 items-center rounded-full border-[1.5px] border-white px-8 font-semibold text-white hover:bg-white/10"
-              >
-                Browse all products
-              </Link>
-            </div>
-          </div>
-        </div>
+        <KenakataHero slides={heroSlides} intervalSeconds={hero.slideIntervalSeconds} />
         {sideCards.length > 0 ? (
-          <div className="flex min-w-0 flex-1 basis-[320px] flex-col gap-6">
+          <div className="flex min-w-0 flex-1 basis-[280px] flex-col gap-4">
             {sideCards.map((card, index) => (
               <Link
                 key={card.key}
                 href={card.href}
                 data-theme-section="hero"
-                className="relative flex min-h-[180px] flex-1 flex-col justify-between overflow-hidden rounded-3xl p-7 hover:brightness-[0.98]"
+                className="relative flex min-h-[132px] flex-1 items-stretch overflow-hidden rounded-3xl hover:brightness-[0.98] sm:min-h-[148px]"
                 style={{ backgroundColor: TILE_COLOURS[(index + 1) % TILE_COLOURS.length] }}
               >
-                {card.imageUrl ? (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={card.imageUrl} alt="" className="absolute inset-y-0 right-0 h-full w-[45%] object-cover" />
-                  </>
-                ) : null}
-                <span className="relative text-sm font-medium text-[var(--color-muted)]">{card.label}</span>
-                <span className={`relative ${card.imageUrl ? 'max-w-[52%]' : ''}`}>
-                  <span className="block font-[family-name:var(--font-display)] text-2xl font-bold leading-tight text-[var(--color-ink)] sm:text-3xl">
-                    {card.title}
+                <span className={`relative z-[1] flex min-w-0 flex-1 flex-col justify-between gap-2 p-4 sm:p-5 ${card.imageUrl ? 'max-w-[55%] pr-1' : ''}`}>
+                  {card.label ? (
+                    <span className="truncate text-[11px] font-medium uppercase tracking-wide text-[var(--color-muted)] sm:text-xs">
+                      {card.label}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 block font-[family-name:var(--font-display)] text-[15px] font-semibold leading-snug text-[var(--color-ink)] sm:text-base">
+                      {card.title}
+                    </span>
+                    <span className="mt-1.5 block text-xs font-semibold text-[var(--color-ink)]/80 sm:text-sm">{t.shopNow} →</span>
                   </span>
-                  <span className="block pt-2 font-semibold text-[var(--color-ink)]">Shop now →</span>
                 </span>
+                {card.imageUrl ? (
+                  <span className="relative ml-auto w-[45%] shrink-0 self-stretch overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={card.imageUrl}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover object-center"
+                    />
+                  </span>
+                ) : null}
               </Link>
             ))}
           </div>
@@ -193,7 +216,7 @@ export function KenakataHome({
     ) : null;
 
   const trustBlock = (
-    <section aria-label="Why shop with us" className="mx-auto grid max-w-7xl gap-4 px-4 pt-10 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">
+    <section aria-label={t.whyShopWithUs} className="mx-auto grid max-w-7xl gap-4 px-4 pt-10 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">
       {TRUST.map((item) => (
         <div key={item.title} className="flex items-center gap-4 rounded-2xl border border-[var(--color-border)] px-5 py-4">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--color-ink)]" style={{ backgroundColor: item.tint }}>
